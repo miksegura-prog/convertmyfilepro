@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Music } from 'lucide-react';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { convertAudioToMp3 } from '@/tools/audioConverter';
@@ -6,6 +7,7 @@ import type { FileWithPreview } from '@/types';
 import { Label } from '@/components/ui/label';
 
 const WavToMp3: React.FC = () => {
+  const { t } = useTranslation();
   const [bitrate, setBitrate] = useState<128 | 192>(128);
 
   const handleConvert = async (
@@ -38,11 +40,11 @@ const WavToMp3: React.FC = () => {
         <div className="flex items-center gap-2">
           <Music className="w-5 h-5 text-[var(--color-primary)]" />
           <Label className="text-base font-semibold text-[var(--color-text)]">
-            Calidad de Audio (Bitrate)
+            {t('ui.audio.qualityLabel')}
           </Label>
         </div>
         <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 font-medium px-2 py-0.5 rounded-full">
-          100% en el Navegador
+          {t('ui.audio.browser')}
         </span>
       </div>
 
@@ -56,8 +58,8 @@ const WavToMp3: React.FC = () => {
               : 'border-[var(--color-border)] hover:border-[var(--color-muted)] text-[var(--color-muted)]'
           }`}
         >
-          <div className="font-semibold text-sm">128 kbps (Estándar)</div>
-          <div className="text-xs mt-1">Mayor compresión, ideal para podcasts y voz</div>
+          <div className="font-semibold text-sm">128 kbps ({t('ui.audio.standard')})</div>
+          <div className="text-xs mt-1">{t('ui.audio.voiceQuality')}</div>
         </button>
 
         <button
@@ -69,8 +71,8 @@ const WavToMp3: React.FC = () => {
               : 'border-[var(--color-border)] hover:border-[var(--color-muted)] text-[var(--color-muted)]'
           }`}
         >
-          <div className="font-semibold text-sm">192 kbps (Alta Calidad)</div>
-          <div className="text-xs mt-1">Excelente fidelidad para música y efectos</div>
+          <div className="font-semibold text-sm">192 kbps ({t('ui.audio.highQuality')})</div>
+          <div className="text-xs mt-1">{t('ui.audio.musicQuality')}</div>
         </button>
       </div>
     </div>
@@ -79,10 +81,10 @@ const WavToMp3: React.FC = () => {
   return (
     <ToolLayout
       toolId="wav-to-mp3"
-      title="Convertidor de Audio (WAV a MP3)"
-      description="Convierte grabaciones y archivos de audio WAV pesados a MP3 comprimido directamente en tu navegador sin enviar nada a ningún servidor."
-      seoTitle="Convertir WAV a MP3 Online Gratis | ConvertMyFilePro"
-      seoDescription="Convertidor gratuito de WAV a MP3 en línea. Reduce el peso de tus audios a MP3 sin pérdida notable de calidad. Privado y 100% en el navegador."
+      title={t('tools.wavToMp3.title')}
+      description={t('tools.wavToMp3.description')}
+      seoTitle={t('tools.wavToMp3.seoTitle')}
+      seoDescription={t('tools.wavToMp3.seoDescription')}
       accept="audio/*,.wav,.ogg,.aac,.m4a"
       multiple={true}
       maxFiles={20}
