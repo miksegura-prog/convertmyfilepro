@@ -737,7 +737,7 @@ await addFiles(list);
 
 {loadingDoc && (
   <div className="mt-4 text-center text-sm text-blue-600">
-    Abriendo documento PDF...
+    {t('ui.pdfStudioEdit.opening')}
   </div>
 )}
 
@@ -746,7 +746,7 @@ await addFiles(list);
     role="alert"
     className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700"
   >
-    <strong>Error al abrir el PDF:</strong>
+    <strong>{t('ui.pdfStudioEdit.loadErrorLabel')}</strong>
     <p className="mt-2">{errorMsg}</p>
   </div>
 )}
@@ -1241,7 +1241,7 @@ await addFiles(list);
                             {a.text.trim() || t('tools.pdfStudioEdit.editText')}
                           </p>
                           <p className="text-xs text-[var(--color-muted)]">
-                            Página {a.page + 1}
+                            {t('ui.pdfStudioEdit.pageSingle', { page: a.page + 1 })}
                           </p>
                           <div className="mt-1 flex items-center gap-2">
                             <Button
