@@ -92,7 +92,7 @@ export const ConversionResult: React.FC<ConversionResultProps> = ({
             <div className="text-center">
               <img
                 src={URL.createObjectURL(file.result)}
-                alt="Result preview"
+                alt={t('ui.result.imagePreview')}
                 className="max-h-56 mx-auto rounded-lg shadow-md object-contain"
               />
             </div>
@@ -102,7 +102,7 @@ export const ConversionResult: React.FC<ConversionResultProps> = ({
           {isAudio && (
             <div className="bg-white/80 dark:bg-black/20 p-3 rounded-xl">
               <p className="text-xs font-semibold text-green-800 dark:text-green-300 mb-2">
-                Vista previa de audio:
+                {t('ui.result.audioPreview')}
               </p>
               <audio
                 controls
@@ -116,7 +116,7 @@ export const ConversionResult: React.FC<ConversionResultProps> = ({
           {isVideo && (
             <div className="bg-white/80 dark:bg-black/20 p-3 rounded-xl text-center">
               <p className="text-xs font-semibold text-green-800 dark:text-green-300 mb-2 text-left">
-                Vista previa de vídeo optimizado:
+                {t('ui.result.videoPreview')}
               </p>
               <video
                 controls
@@ -132,7 +132,7 @@ export const ConversionResult: React.FC<ConversionResultProps> = ({
             <div className="flex items-center justify-between bg-white/70 dark:bg-black/20 p-3 rounded-xl text-xs text-green-800 dark:text-green-300">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-red-500" />
-                <span>Documento PDF generado y listo para guardar</span>
+                <span>{t('ui.result.pdfReady')}</span>
               </div>
               <a
                 href={URL.createObjectURL(file.result)}
@@ -140,7 +140,7 @@ export const ConversionResult: React.FC<ConversionResultProps> = ({
                 rel="noreferrer"
                 className="underline font-medium hover:text-green-950"
               >
-                Abrir en nueva pestaña
+                {t('ui.result.openNewTab')}
               </a>
             </div>
           )}
