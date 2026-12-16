@@ -1,0 +1,21 @@
+name: Validate blog images (no deploy)
+
+on:
+  pull_request:
+    paths:
+      - 'public/blog/**'
+      - 'src/blog/posts/**'
+      - 'scripts/check_blog_images.py'
+      - '.github/workflows/blog-assets-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate SVG XML and blog image paths
+        run: python3 scripts/check_blog_images.py
