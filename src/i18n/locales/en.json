@@ -443,7 +443,7 @@
         "unverifiable": "The engine could not verify the result of the change: the original document has been preserved intact."
       }
     },
-    "xlsxToPdf": { "title": "XLSX to PDF", "description": "Convert Excel spreadsheets to PDF." },
+    "xlsxToPdf": { "title": "XLSX to PDF", "description": "Convert Excel spreadsheets to PDF.", "seoTitle": "Convert Excel XLSX to PDF Online Free | ConvertMyFilePro", "seoDescription": "Convert Excel spreadsheets to PDF for free directly in your browser, without uploading files." },
     "docxToPdf": {
       "title": "DOCX to PDF",
       "description": "Convert Word documents to PDF format",
@@ -626,6 +626,83 @@
     "contact": "Contact Us",
     "allRights": "All rights reserved.",
     "allTools": "All Tools"
+  },
+  "ui": {
+    "upload": {
+      "filesSelected": "Selected files: {{count}}",
+      "fileSelected": "File selected",
+      "maxFiles": "A maximum of {{count}} files is allowed.",
+      "maxSize": "File size must not exceed {{size}} MB.",
+      "invalidType": "Unsupported file type. Accepted formats: {{types}}.",
+      "failed": "Could not process the files."
+    },
+    "result": {
+      "imagePreview": "Result preview",
+      "audioPreview": "Audio preview:",
+      "videoPreview": "Optimized video preview:",
+      "pdfReady": "PDF document generated and ready to save",
+      "openNewTab": "Open in a new tab"
+    },
+    "tool": {
+      "downloadAllZip": "Download all (.ZIP)",
+      "convertMore": "Convert more",
+      "conversionFailed": "Conversion failed.",
+      "zipFailed": "Could not create the ZIP archive."
+    },
+    "audio": {
+      "qualityLabel": "Audio quality (bitrate)",
+      "standard": "Standard",
+      "highQuality": "High quality",
+      "voiceQuality": "Higher compression, ideal for podcasts and speech",
+      "musicQuality": "Excellent fidelity for music and effects",
+      "browser": "100% in your browser"
+    },
+    "video": {
+      "targetSize": "Target size (WhatsApp)",
+      "recommended": "Recommended",
+      "limitMobile": "Suggested size for WhatsApp sharing",
+      "limitWeb": "Useful for WhatsApp Web or email",
+      "bestQuality": "Higher quality for longer videos",
+      "freeLimit": "Compress videos up to {{size}} MB for free in your browser. This may take several minutes depending on the video and device.",
+      "description": "Compress videos up to 50 MB (MP4, MOV, WebM) free in your browser. Processing may take several minutes.",
+      "seoDescription": "Free online video compressor for files up to 50 MB. Choose an output size and download your video without uploading files to servers.",
+      "loadingMetadata": "Reading video metadata...",
+      "metadataError": "Could not read the video metadata.",
+      "targetBitrate": "Target bitrate: {{video}} kbps (video), {{audio}} kbps (audio).",
+      "writingFile": "Preparing the video for compression...",
+      "compressing": "Compressing video with H.264/AAC...",
+      "readingResult": "Reading compressed video..."
+    },
+    "pdfStudioEdit": {
+      "opening": "Opening PDF document...",
+      "loadErrorLabel": "Error opening the PDF:",
+      "pageSingle": "Page {{page}}"
+    },
+    "seoTool": {
+      "notFound": "Tool not found",
+      "goHome": "Go home",
+      "ocrNotice": "Use the OCR tool to extract text.",
+      "useOcr": "Go to OCR",
+      "steps": "How to convert in 3 steps",
+      "related": "Related tools",
+      "use": "Use",
+      "metaDescription": "{{name}}. Free browser-based conversion without uploading files to servers."
+    },
+    "category": {
+      "fallbackDescription": "Free online file conversion tools"
+    },
+    "errors": {
+      "mp3EncoderLoad": "Could not load the MP3 encoder.",
+      "mp3EncoderNetwork": "Could not load the MP3 encoder. Check your connection and try again.",
+      "canvasContext": "Could not access the image canvas.",
+      "pdfToJpgRequires": "Converting “{{file}}” to JPG requires additional PDF.js configuration."
+    },
+    "blog": {
+      "publishedOn": "Publication date",
+      "alsoAvailable": "Also available in",
+      "backToBlog": "Back to Blog",
+      "allArticles": "All articles"
+    }
   },
   "blog": {
     "title": "Blog",
