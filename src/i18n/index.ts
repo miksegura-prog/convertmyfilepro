@@ -20,12 +20,16 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
+    supportedLngs: ['es', 'en'],
+    nonExplicitSupportedLngs: true,
+    load: 'languageOnly',
     debug: false,
     interpolation: {
       escapeValue: false
     },
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
+      lookupLocalStorage: 'i18nextLng',
       caches: ['localStorage']
     }
   });
