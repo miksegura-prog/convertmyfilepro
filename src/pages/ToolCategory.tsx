@@ -70,8 +70,8 @@ const ToolCategory: React.FC = () => {
   return (
     <>
       <SEO 
-        title={`${info?.title || 'Tools'} | ConvertMyFilePro`}
-        description={info?.description || 'Free online file conversion tools'}
+        title={info?.title || t('nav.tools')}
+        description={info?.description || t('ui.category.fallbackDescription')}
       />
       
       <div className="max-w-5xl mx-auto">
