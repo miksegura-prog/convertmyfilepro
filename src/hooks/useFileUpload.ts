@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FileWithPreview } from '@/types';
 import { createFileWithPreview, validateFileSize, validateFileType } from '@/utils/fileHelpers';
 
@@ -20,6 +21,7 @@ interface UseFileUploadReturn {
 }
 
 export const useFileUpload = (options: UseFileUploadOptions = {}): UseFileUploadReturn => {
+  const { t } = useTranslation();
   const {
     maxFiles = 10,
     maxSizeMB = 50,
@@ -40,19 +42,19 @@ export const useFileUpload = (options: UseFileUploadOptions = {}): UseFileUpload
     
     // Check max files limit
     if (multiple && files.length + filesArray.length > maxFiles) {
-      setError(`Maximum ${maxFiles} files allowed`);
+      setError(t('ui.upload.maxFiles', { count: maxFiles }));
       return;
     }
 
     // Validate each file
     for (const file of filesArray) {
       if (!validateFileSize(file, maxSizeMB)) {
-        setError(`File size must be less than ${maxSizeMB}MB`);
+        setError(t('ui.upload.maxSize', { size: maxSizeMB }));
         return;
       }
 
       if (allowedTypes && !validateFileType(file, allowedTypes)) {
-        setError(`Invalid file type. Allowed: ${allowedTypes.join(', ')}`);
+        setError(t('ui.upload.invalidType', { types: allowedTypes.join(', ') }));
         return;
       }
     }
@@ -64,9 +66,9 @@ export const useFileUpload = (options: UseFileUploadOptions = {}): UseFileUpload
 
       setFiles(prev => multiple ? [...prev, ...filesWithPreview] : filesWithPreview);
     } catch {
-      setError('Failed to process files');
+      setError(t('ui.upload.failed'));
     }
-  }, [files.length, maxFiles, maxSizeMB, allowedTypes, multiple]);
+  }, [files.length, maxFiles, maxSizeMB, allowedTypes, multiple, t]);
 
   const removeFile = useCallback((id: string) => {
     setFiles(prev => {
