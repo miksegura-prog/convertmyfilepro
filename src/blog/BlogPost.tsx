@@ -3,21 +3,22 @@ import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import { getPostBySlug, getPublishedPosts } from "@/blog/posts";
 import { Button } from "@/components/ui/button";
+import { SEO } from '@/components/ui-custom/SEO';
 import { ArrowLeft, Clock, Calendar, User, Tag } from 'lucide-react';
 
 export default function BlogPost() {
   const { slug } = useParams();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const lang = i18n.language?.startsWith('es') ? 'es' : 'en';
   const post = slug ? getPostBySlug(slug) : undefined;
 
   if (!post) {
     return (
       <div className="max-w-3xl mx-auto py-20 text-center">
-        <h1 className="text-3xl font-bold mb-4">Post not found</h1>
-        <p className="text-muted-foreground mb-8">The article you are looking for does not exist or is not yet published.</p>
+        <h1 className="text-3xl font-bold mb-4">{t('blog.notFound')}</h1>
+        <p className="text-muted-foreground mb-8">{t('blog.notFoundDesc')}</p>
         <Link to="/blog">
-          <Button variant="default"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Blog</Button>
+          <Button variant="default"><ArrowLeft className="mr-2 h-4 w-4" /> {t('blog.backToBlog')}</Button>
         </Link>
       </div>
     );
@@ -31,13 +32,13 @@ export default function BlogPost() {
   if (!isPublished) {
     return (
       <div className="max-w-3xl mx-auto py-20 text-center">
-        <h1 className="text-3xl font-bold mb-4">Coming Soon</h1>
+        <h1 className="text-3xl font-bold mb-4">{t('blog.comingSoon')}</h1>
         <p className="text-muted-foreground mb-4">{content.title}</p>
         <p className="text-sm text-muted-foreground mb-8">
-          Publish date: {new Date(post.publishDate).toLocaleDateString()}
+          {t('blog.publishDate')}: {new Date(post.publishDate).toLocaleDateString(lang)}
         </p>
         <Link to="/blog">
-          <Button variant="default"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Blog</Button>
+          <Button variant="default"><ArrowLeft className="mr-2 h-4 w-4" /> {t('blog.backToBlog')}</Button>
         </Link>
       </div>
     );
@@ -45,8 +46,9 @@ export default function BlogPost() {
 
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <SEO title={content.title} description={content.description} canonical={`https://convertmyfilepro.com/blog/${post.slug}`} />
       <Link to="/blog" className="inline-flex items-center text-primary hover:underline mb-6 text-sm">
-        <ArrowLeft className="mr-1 h-4 w-4" /> Back to Blog
+        <ArrowLeft className="mr-1 h-4 w-4" /> {t('blog.backToBlog')}
       </Link>
 
       {post.image && (
@@ -93,13 +95,13 @@ export default function BlogPost() {
       </div>
 
       <div className="mt-12 p-4 bg-muted/50 rounded-lg border text-sm text-muted-foreground">
-        <p>Also available in: <Link to={`/blog/${post.slug}`} className="text-primary font-medium hover:underline">{lang === 'es' ? 'English' : 'Español'}</Link></p>
+        <p>{t('blog.availableIn')}: <button type="button" onClick={() => { void i18n.changeLanguage(lang === 'es' ? 'en' : 'es'); }} className="text-primary font-medium hover:underline">{lang === 'es' ? 'English' : 'Español'}</button></p>
         <p className="mt-1">{altContent.title}</p>
       </div>
 
       <div className="mt-8 text-center">
         <Link to="/blog">
-          <Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" /> All articles</Button>
+          <Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" /> {t('blog.allArticles')}</Button>
         </Link>
       </div>
     </article>
