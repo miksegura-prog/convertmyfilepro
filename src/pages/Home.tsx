@@ -8,8 +8,7 @@ import { SEO } from '@/components/ui-custom/SEO';
 import type { Tool } from '@/types';
 
 const Home: React.FC = () => {
-  const { t, i18n } = useTranslation();
-  const spanish = i18n.language.startsWith('es');
+  const { t } = useTranslation();
   const tools: Tool[] = [
     ...[
       ['jpgToPng','/jpg-to-png'],['pngToJpg','/png-to-jpg'],['avifToJpg','/avif-to-jpg'],['avifToPng','/avif-to-png'],['webpToPng','/webp-to-png'],['webpToJpg','/convert/webp-to-jpg'],['heicToJpg','/convert/heic-to-jpg'],['resizeImage','/resize-image'],['compressImage','/compress-image'], 
@@ -27,10 +26,10 @@ const Home: React.FC = () => {
     { id:'audio', path:'/tools/audio', icon:Music }, { id:'documents', path:'/tools/documents', icon:Subtitles },
   ];
   const featureItems = [
-    { icon:Shield, title:spanish?'100 % seguro':'100% Secure', text:spanish?'Procesamiento en tu navegador.':'Processing in your browser.' },
-    { icon:Zap, title:spanish?'Rápido':'Fast', text:spanish?'Sin esperas de subida.':'No upload wait times.' },
-    { icon:Lock, title:spanish?'Privado':'Private', text:spanish?'Tus archivos no salen de tu dispositivo.':'Files never leave your device.' },
-    { icon:Globe, title:spanish?'En cualquier lugar':'Works everywhere', text:spanish?'Compatible con navegadores modernos.':'Works in modern browsers.' },
+    { icon:Shield, title:t('ui.homeFeatures.secureTitle'), text:t('ui.homeFeatures.secureText') },
+    { icon:Zap, title:t('ui.homeFeatures.fastTitle'), text:t('ui.homeFeatures.fastText') },
+    { icon:Lock, title:t('ui.homeFeatures.privateTitle'), text:t('ui.homeFeatures.privateText') },
+    { icon:Globe, title:t('ui.homeFeatures.everywhereTitle'), text:t('ui.homeFeatures.everywhereText') },
   ];
   const iconFor = (category: Tool['category']) => category==='images'?Image:category==='video'?Video:category==='audio'?Music:category==='pdf'?FileText:FileStack;
   return <>
