@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Smartphone, Sparkles, AlertCircle } from 'lucide-react';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { compressVideoForWhatsApp } from '@/tools/videoCompressor';
@@ -7,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { FREE_VIDEO_MB } from '@/config/plans';
 
 const CompressVideo: React.FC = () => {
+  const { t } = useTranslation();
   const [targetSizeMB, setTargetSizeMB] = useState<number>(15);
   const [statusMessage, setStatusMessage] = useState<string>('');
 
@@ -42,7 +44,7 @@ const CompressVideo: React.FC = () => {
         <div className="flex items-center gap-2">
           <Smartphone className="w-5 h-5 text-green-600" />
           <Label className="text-base font-semibold text-[var(--color-text)]">
-            Tamaño Objetivo (Límite WhatsApp)
+            {t('ui.video.targetSize')}
           </Label>
         </div>
         <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -62,9 +64,9 @@ const CompressVideo: React.FC = () => {
         >
           <div className="font-semibold text-sm flex items-center justify-between">
             <span>&lt; 15 MB</span>
-            <span className="text-xs text-green-600 font-bold">Recomendado</span>
+            <span className="text-xs text-green-600 font-bold">{t('ui.video.recommended')}</span>
           </div>
-          <div className="text-xs mt-1">Límite oficial de WhatsApp móvil (16 MB)</div>
+          <div className="text-xs mt-1">{t('ui.video.limitMobile')}</div>
         </button>
 
         <button
@@ -77,7 +79,7 @@ const CompressVideo: React.FC = () => {
           }`}
         >
           <div className="font-semibold text-sm">&lt; 25 MB</div>
-          <div className="text-xs mt-1">Ideal para WhatsApp Web o correo</div>
+          <div className="text-xs mt-1">{t('ui.video.limitWeb')}</div>
         </button>
 
         <button
@@ -90,12 +92,12 @@ const CompressVideo: React.FC = () => {
           }`}
         >
           <div className="font-semibold text-sm">&lt; 50 MB</div>
-          <div className="text-xs mt-1">Máxima nitidez para vídeos largos</div>
+          <div className="text-xs mt-1">{t('ui.video.bestQuality')}</div>
         </button>
       </div>
 
       <p className="mt-3 text-xs text-[var(--color-muted)]">
-        La compresión gratuita acepta vídeos de hasta {FREE_VIDEO_MB} MB. Se realiza en tu navegador y puede tardar varios minutos según el vídeo y tu equipo.
+        {t('ui.video.freeLimit', { size: FREE_VIDEO_MB })}
       </p>
 
       {statusMessage && (
@@ -110,10 +112,10 @@ const CompressVideo: React.FC = () => {
   return (
     <ToolLayout
       toolId="compress-video-whatsapp"
-      title="Comprimir Vídeo para WhatsApp"
-      description="Comprime vídeos de hasta 50 MB gratis (MP4, MOV, WebM) en tu navegador. El proceso puede tardar varios minutos."
-      seoTitle="Comprimir Vídeo para WhatsApp Online Gratis | ConvertMyFilePro"
-      seoDescription="Comprime vídeos de hasta 50 MB gratis desde tu navegador, sin enviar tus archivos a servidores. Elige un tamaño objetivo y descarga el resultado."
+      title={t('tools.compressVideo.title')}
+      description={t('ui.video.description')}
+      seoTitle={t('tools.compressVideo.seoTitle')}
+      seoDescription={t('ui.video.seoDescription')}
       accept="video/*,.mp4,.mov,.webm,.mkv,.avi"
       multiple={false}
       maxFiles={1}
