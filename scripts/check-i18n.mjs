@@ -50,6 +50,12 @@ function collectSourceFiles(dir) {
 // Static t('key') and i18n.t('key') calls are checked in both catalogs.
 // Computed keys (t(`tools.${id}.title`)) are checked through catalog parity
 // and targeted browser QA; no source regex can prove every dynamic value.
+function hasCatalogKey(catalog, dottedKey) {
+  return dottedKey.split('.').reduce((value, part) => (
+    value && typeof value === 'object' ? value[part] : undefined
+  ), catalog) !== undefined;
+}
+
 let staticReferences = 0;
 const staticKeyPattern = /\b(?:t|i18n\.t)\(\s*(['"])([a-zA-Z0-9_.-]+)\1/g;
 for (const file of collectSourceFiles(join(root, 'src'))) {
@@ -57,7 +63,7 @@ for (const file of collectSourceFiles(join(root, 'src'))) {
   for (const match of text.matchAll(staticKeyPattern)) {
     staticReferences++;
     const key = match[2];
-    if (!esStrings.has(key) || !enStrings.has(key)) {
+    if (!hasCatalogKey(es, key) || !hasCatalogKey(en, key)) {
       errors.push(`Unknown translation key ${key} in ${relative(root, file)}`);
     }
   }
