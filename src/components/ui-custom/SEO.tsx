@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
 import type { SeoMeta } from '@/types';
 
@@ -14,9 +15,11 @@ export const SEO: React.FC<SEOProps> = ({
   keywords = [],
   ogImage = '/og-image.jpg',
   canonical,
-  lang = 'en',
+  lang,
   noindex = false
 }) => {
+  const { i18n } = useTranslation();
+  const currentLang = lang ?? (i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en');
   const siteName = 'ConvertMyFilePro';
   const fullTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;
   const robots = noindex ? 'noindex, follow' : 'index, follow';
@@ -25,7 +28,7 @@ export const SEO: React.FC<SEOProps> = ({
   return (
     <Helmet>
       {/* Basic Meta Tags */}
-      <html lang={lang} />
+      <html lang={currentLang} />
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       {keywords.length > 0 && (
