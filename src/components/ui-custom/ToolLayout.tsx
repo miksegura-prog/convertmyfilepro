@@ -116,7 +116,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
       setConvertedFiles([...files]);
       trackConversion(toolId, files.length, true);
     } catch (err) {
-      setConvertError(err instanceof Error ? err.message : 'Conversion failed');
+      setConvertError(err instanceof Error ? err.message : t('ui.tool.conversionFailed'));
       trackConversion(toolId, files.length, false);
     } finally {
       setConverting(false);
@@ -146,6 +146,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
       downloadBlob(zipBlob, `${toolId}_files.zip`);
     } catch (e) {
       console.error('Failed to create ZIP:', e);
+      setConvertError(t('ui.tool.zipFailed'));
     } finally {
       setIsZipping(false);
     }
@@ -276,7 +277,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
                     className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white shadow-md"
                   >
                     {isZipping ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Download className="w-4 h-4 mr-2" />}
-                    Descargar Todo (.ZIP)
+                    {t('ui.tool.downloadAllZip')}
                   </Button>
                 </div>
               )}
@@ -295,7 +296,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
                 variant="outline"
                 className="w-full"
               >
-                {t('common.convert')} More
+                {t('ui.tool.convertMore')}
               </Button>
             </div>
           )}
