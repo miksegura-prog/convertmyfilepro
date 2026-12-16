@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from 'react-i18next';
 import { getPublishedPosts } from "@/blog/posts";
 import { Card } from "@/components/ui/card";
+import { SEO } from '@/components/ui-custom/SEO';
 import { Calendar, Clock, ArrowRight } from 'lucide-react';
 
 export default function BlogIndex() {
@@ -15,6 +16,7 @@ export default function BlogIndex() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
+      <SEO title={t('blog.title')} description={t('blog.subtitle')} canonical="https://convertmyfilepro.com/blog" />
       {/* Header */}
       <div className="mb-12 text-center">
         <h1 className="text-4xl sm:text-5xl font-bold mb-4">

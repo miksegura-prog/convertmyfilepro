@@ -44,7 +44,7 @@ const ResizeImage: React.FC = () => {
             type="number"
             value={width || ''}
             onChange={(e) => setWidth(Number(e.target.value))}
-            placeholder="Auto"
+            placeholder={t('ui.image.auto')}
           />
         </div>
         <div>
@@ -54,7 +54,7 @@ const ResizeImage: React.FC = () => {
             type="number"
             value={height || ''}
             onChange={(e) => setHeight(Number(e.target.value))}
-            placeholder="Auto"
+            placeholder={t('ui.image.auto')}
           />
         </div>
       </div>

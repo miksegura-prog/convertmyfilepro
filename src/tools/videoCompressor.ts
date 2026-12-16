@@ -1,5 +1,6 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile } from '@ffmpeg/util';
+import i18n from '@/i18n';
 
 export interface CompressVideoOptions {
   targetSizeMB?: number; // e.g. 15, 16, 25, 50
@@ -63,7 +64,7 @@ export const getVideoMetadata = (file: File): Promise<{ duration: number; width:
 
     video.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Cannot read video metadata'));
+      reject(new Error(i18n.t('ui.video.metadataError')));
     };
   });
 };
@@ -77,7 +78,7 @@ export const compressVideoForWhatsApp = async (
 ): Promise<Blob> => {
   const { targetSizeMB = 15, onProgress, onLog } = options;
 
-  onLog?.('Reading video metadata...');
+  onLog?.(i18n.t('ui.video.loadingMetadata'));
   onProgress?.(5);
 
   const { duration, width, height } = await getVideoMetadata(file);
@@ -98,7 +99,7 @@ export const compressVideoForWhatsApp = async (
   }
   const videoBitrateK = Math.floor(videoBitrate / 1000);
 
-  onLog?.(`Target Bitrate: ${videoBitrateK} kbps (Video), ${audioBitrateK} kbps (Audio)`);
+  onLog?.(i18n.t('ui.video.targetBitrate', { video: videoBitrateK, audio: audioBitrateK }));
   onProgress?.(10);
 
   // Determine scaling: for WhatsApp mobile, 720p or 480p is ideal and sharp
@@ -120,12 +121,12 @@ export const compressVideoForWhatsApp = async (
   const inputName = 'input_' + file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
   const outputName = 'output_whatsapp.mp4';
 
-  onLog?.('Writing file to virtual filesystem...');
+  onLog?.(i18n.t('ui.video.writingFile'));
   const fileData = await fetchFile(file);
   await ffmpeg.writeFile(inputName, fileData);
 
   onProgress?.(15);
-  onLog?.('Compressing video with H.264 / AAC...');
+  onLog?.(i18n.t('ui.video.compressing'));
 
   const ffmpegArgs = [
     '-i', inputName,
@@ -145,7 +146,7 @@ export const compressVideoForWhatsApp = async (
   await ffmpeg.exec(ffmpegArgs);
 
   onProgress?.(95);
-  onLog?.('Reading compressed video result...');
+  onLog?.(i18n.t('ui.video.readingResult'));
 
   const outputData = await ffmpeg.readFile(outputName);
 

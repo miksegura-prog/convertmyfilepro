@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { xlsxToPdf } from '@/tools/documentConverter';
 import type { FileWithPreview } from '@/types';
 
 const XlsxToPdf: React.FC = () => {
+  const { t } = useTranslation();
 
   const handleConvert = async (
     files: FileWithPreview[],
@@ -28,10 +30,10 @@ const XlsxToPdf: React.FC = () => {
   return (
     <ToolLayout
       toolId="xlsx-to-pdf"
-      title="Excel (XLSX) a PDF"
-      description="Convierte hojas de cálculo de Excel (.xlsx, .xls) a documentos PDF organizados y listos para compartir o imprimir."
-      seoTitle="Convertir Excel XLSX a PDF Online Gratis | ConvertMyFilePro"
-      seoDescription="Convierte archivos de Excel XLSX a formato PDF en línea. Gratis, instantáneo y procesado con privacidad total en tu navegador."
+      title={t('tools.xlsxToPdf.title')}
+      description={t('tools.xlsxToPdf.description')}
+      seoTitle={t('tools.xlsxToPdf.seoTitle')}
+      seoDescription={t('tools.xlsxToPdf.seoDescription')}
       accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
       multiple={true}
       maxFiles={20}

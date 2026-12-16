@@ -443,7 +443,7 @@
         "unverifiable": "El motor no pudo verificar el resultado del cambio: se ha conservado el documento original intacto."
       }
     },
-    "xlsxToPdf": { "title": "XLSX a PDF", "description": "Convierte hojas de cálculo de Excel a PDF." },
+    "xlsxToPdf": { "title": "XLSX a PDF", "description": "Convierte hojas de cálculo de Excel a PDF.", "seoTitle": "Convertir Excel XLSX a PDF Online Gratis | ConvertMyFilePro", "seoDescription": "Convierte hojas de cálculo de Excel a PDF de forma gratuita y privada desde tu navegador." },
     "docxToPdf": {
       "title": "DOCX a PDF",
       "description": "Convierte documentos Word a formato PDF",
@@ -627,19 +627,112 @@
     "allRights": "Todos los derechos reservados.",
     "allTools": "Todas las Herramientas"
   },
+  "ui": {
+    "homeFeatures": {
+      "secureTitle": "100 % seguro",
+      "secureText": "Procesamiento en tu navegador.",
+      "fastTitle": "Rápido",
+      "fastText": "Sin esperas de subida.",
+      "privateTitle": "Privado",
+      "privateText": "Tus archivos no salen de tu dispositivo.",
+      "everywhereTitle": "En cualquier lugar",
+      "everywhereText": "Compatible con navegadores modernos."
+    },
+    "navigation": {
+      "pageNotFound": "Página no encontrada"
+    },
+    "image": {
+      "auto": "Automático"
+    },
+    "upload": {
+      "filesSelected": "Archivos seleccionados: {{count}}",
+      "fileSelected": "Archivo seleccionado",
+      "maxFiles": "Se permite un máximo de {{count}} archivos.",
+      "maxSize": "El archivo no puede superar {{size}} MB.",
+      "invalidType": "Tipo de archivo no admitido. Formatos: {{types}}.",
+      "failed": "No se han podido procesar los archivos."
+    },
+    "result": {
+      "imagePreview": "Vista previa del resultado",
+      "audioPreview": "Vista previa del audio:",
+      "videoPreview": "Vista previa del vídeo optimizado:",
+      "pdfReady": "Documento PDF generado y listo para guardar",
+      "openNewTab": "Abrir en una pestaña nueva"
+    },
+    "tool": {
+      "downloadAllZip": "Descargar todos (.ZIP)",
+      "convertMore": "Convertir más",
+      "conversionFailed": "La conversión ha fallado.",
+      "zipFailed": "No se ha podido generar el archivo ZIP."
+    },
+    "audio": {
+      "qualityLabel": "Calidad de audio (bitrate)",
+      "standard": "Estándar",
+      "highQuality": "Alta calidad",
+      "voiceQuality": "Mayor compresión, ideal para podcasts y voz",
+      "musicQuality": "Excelente fidelidad para música y efectos",
+      "browser": "100 % en el navegador"
+    },
+    "video": {
+      "targetSize": "Tamaño objetivo (WhatsApp)",
+      "recommended": "Recomendado",
+      "limitMobile": "Tamaño orientativo para compartir por WhatsApp",
+      "limitWeb": "Útil para WhatsApp Web o correo electrónico",
+      "bestQuality": "Mayor calidad para vídeos largos",
+      "freeLimit": "Comprime gratis vídeos de hasta {{size}} MB en tu navegador. Puede tardar varios minutos según el vídeo y tu equipo.",
+      "description": "Comprime gratis vídeos de hasta 50 MB (MP4, MOV, WebM) directamente en tu navegador. El proceso puede tardar varios minutos.",
+      "seoDescription": "Compresor de vídeo online gratuito hasta 50 MB. Elige el tamaño de salida y descarga el resultado sin subir archivos a servidores.",
+      "loadingMetadata": "Leyendo los metadatos del vídeo...",
+      "metadataError": "No se han podido leer los metadatos de este vídeo.",
+      "targetBitrate": "Bitrate objetivo: {{video}} kbps (vídeo), {{audio}} kbps (audio).",
+      "writingFile": "Preparando el archivo para comprimir...",
+      "compressing": "Comprimiendo vídeo con H.264/AAC...",
+      "readingResult": "Leyendo el vídeo comprimido..."
+    },
+    "pdfStudioEdit": {
+      "opening": "Abriendo documento PDF...",
+      "loadErrorLabel": "Error al abrir el PDF:",
+      "pageSingle": "Página {{page}}"
+    },
+    "seoTool": {
+      "notFound": "Herramienta no encontrada",
+      "goHome": "Volver al inicio",
+      "ocrNotice": "Utiliza la herramienta OCR para extraer texto.",
+      "useOcr": "Ir a OCR",
+      "steps": "Cómo convertir en 3 pasos",
+      "related": "Herramientas relacionadas",
+      "use": "Usar",
+      "metaDescription": "{{name}}. Conversión gratuita en tu navegador, sin enviar los archivos a servidores."
+    },
+    "category": {
+      "fallbackDescription": "Herramientas gratuitas de conversión de archivos"
+    },
+    "errors": {
+      "mp3EncoderLoad": "No se ha podido cargar el codificador MP3.",
+      "mp3EncoderNetwork": "No se pudo cargar el codificador MP3. Revisa la conexión y vuelve a intentarlo.",
+      "canvasContext": "No se pudo acceder al lienzo de imagen.",
+      "pdfToJpgRequires": "La conversión de «{{file}}» a JPG necesita una configuración adicional de PDF.js."
+    },
+    "blog": {
+      "publishedOn": "Fecha de publicación",
+      "alsoAvailable": "También disponible en",
+      "backToBlog": "Volver al blog",
+      "allArticles": "Todos los artículos"
+    }
+  },
   "blog": {
     "title": "Blog",
-    "subtitle": "Guias, tutoriales y consejos para sacar el maximo provecho a nuestras herramientas.",
-    "article": "articulo",
-    "articles": "articulos",
-    "noPosts": "Aun no hay articulos publicados. Vuelve pronto!",
-    "readMore": "Leer mas",
+    "subtitle": "Guías, tutoriales y consejos para sacar el máximo provecho a nuestras herramientas.",
+    "article": "artículo",
+    "articles": "artículos",
+    "noPosts": "¡Aún no hay artículos publicados! Vuelve pronto.",
+    "readMore": "Leer más",
     "backToBlog": "Volver al Blog",
     "allArticles": "Todos los articulos",
-    "notFound": "Articulo no encontrado",
-    "notFoundDesc": "El articulo que buscas no existe o aun no ha sido publicado.",
-    "comingSoon": "Proximamente",
-    "publishDate": "Fecha de publicacion",
-    "availableIn": "Tambien disponible en"
+    "notFound": "Artículo no encontrado",
+    "notFoundDesc": "El artículo que buscas no existe o aún no se ha publicado.",
+    "comingSoon": "Próximamente",
+    "publishDate": "Fecha de publicación",
+    "availableIn": "También disponible en"
   }
 }

@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { docxToPdf } from '@/tools/documentConverter';
 import type { FileWithPreview } from '@/types';
 
 const DocxToPdf: React.FC = () => {
+  const { t } = useTranslation();
 
   const handleConvert = async (
     files: FileWithPreview[],
@@ -28,10 +30,10 @@ const DocxToPdf: React.FC = () => {
   return (
     <ToolLayout
       toolId="docx-to-pdf"
-      title="DOCX a PDF"
-      description="Convierte documentos Word (.docx) a documentos PDF con formato limpio y listo para imprimir o enviar."
-      seoTitle="Convertir DOCX a PDF Online Gratis | ConvertMyFilePro"
-      seoDescription="Convierte archivos de Word DOCX a formato PDF en línea. Gratis, instantáneo y procesado de forma confidencial en tu dispositivo."
+      title={t('tools.docxToPdf.title')}
+      description={t('tools.docxToPdf.description')}
+      seoTitle={t('tools.docxToPdf.seoTitle')}
+      seoDescription={t('tools.docxToPdf.seoDescription')}
       accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       multiple={true}
       maxFiles={20}

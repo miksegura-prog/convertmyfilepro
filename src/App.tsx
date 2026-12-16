@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { I18nextProvider } from 'react-i18next';
@@ -57,10 +58,30 @@ const PageLoader: React.FC = () => (
   </div>
 );
 
+// Keep <html lang> correct on every route, including 404 and the blog.
+const LanguageSync: React.FC = () => {
+  const { i18n } = useTranslation();
+  React.useEffect(() => {
+    document.documentElement.lang = i18n.resolvedLanguage?.startsWith('es') ? 'es' : 'en';
+  }, [i18n.resolvedLanguage]);
+  return null;
+};
+
+const NotFound: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <div className="text-center py-20">
+      <h1 className="text-4xl font-bold text-[var(--color-text)] mb-4">404</h1>
+      <p className="text-[var(--color-muted)]">{t('ui.navigation.pageNotFound')}</p>
+    </div>
+  );
+};
+
 function App() {
   return (
     <I18nextProvider i18n={i18n}>
       <HelmetProvider>
+        <LanguageSync />
         <Router>
           <Routes>
             <Route path="/" element={<Layout />}>
@@ -312,12 +333,7 @@ function App() {
 
               <Route
                 path="*"
-                element={
-                  <div className="text-center py-20">
-                    <h1 className="text-4xl font-bold text-[var(--color-text)] mb-4">404</h1>
-                    <p className="text-[var(--color-muted)]">Page not found</p>
-                  </div>
-                }
+                element={<NotFound />}
               />
             </Route>
           </Routes>

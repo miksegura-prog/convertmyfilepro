@@ -130,7 +130,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
         <div className="mt-6 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium text-[var(--color-text)]">
-              {multiple ? `${files.length} file(s) selected` : 'File selected'}
+              {multiple ? t('ui.upload.filesSelected', { count: files.length }) : t('ui.upload.fileSelected')}
             </h4>
             {multiple && (
               <Button

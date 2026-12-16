@@ -16,7 +16,7 @@ import type { FileWithPreview } from '@/types';
 import { Card } from '@/components/ui/card';
 const SeoToolPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith('es');
   const tool = slug ? getSeoTool(slug) : undefined;
 
@@ -24,14 +24,15 @@ const SeoToolPage: React.FC = () => {
     return (
       <div className="text-center py-20">
         <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p>Tool not found</p>
-        <Link to="/">Go home</Link>
+        <p>{t('ui.seoTool.notFound')}</p>
+        <Link to="/">{t('ui.seoTool.goHome')}</Link>
       </div>
     );
   }
 
   const title = isSpanish ? tool.h1Es : tool.h1;
-  const desc = tool.seoDescription;
+  const desc = isSpanish ? t('ui.seoTool.metaDescription', { name: tool.h1Es }) : tool.seoDescription;
+  const metaTitle = isSpanish ? tool.h1Es : tool.seoTitle;
   const keywords = isSpanish ? tool.keywordsEs : tool.keywords;
   const faqs = isSpanish ? tool.faqItemsEs : tool.faqItems;
   const steps = isSpanish ? tool.howToStepsEs : tool.howToSteps;
@@ -176,43 +177,43 @@ const SeoToolPage: React.FC = () => {
   if (tool.converterType === 'ocr') {
     return (
       <div className="max-w-4xl mx-auto">
-        <SEO title={tool.seoTitle} description={desc} keywords={keywords} />
+        <SEO title={metaTitle} description={desc} keywords={keywords} />
         <FAQSchema faqs={faqs} />
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold mb-3">{title}</h1>
           <p>{desc}</p>
         </div>
         <Card className="p-8 text-center">
-          <p className="mb-4">{isSpanish ? 'Usa la interfaz OCR.' : 'Use OCR interface.'}</p>
+          <p className="mb-4">{t('ui.seoTool.ocrNotice')}</p>
           <Link to="/ocr" className="inline-flex items-center gap-2 bg-accent text-white px-6 py-3 rounded-xl">
-            <FileText className="w-5 h-5" />{isSpanish ? 'Ir a OCR' : 'Go to OCR'}
+            <FileText className="w-5 h-5" />{t('ui.seoTool.useOcr')}
           </Link>
         </Card>
-        {related.length > 0 && renderRelated(related, isSpanish)}
+        {related.length > 0 && renderRelated(related, isSpanish, t('ui.seoTool.related'), t('ui.seoTool.use'))}
       </div>
     );
   }
 
   return (
     <div className="max-w-4xl mx-auto">
-      <SEO title={tool.seoTitle} description={desc} keywords={keywords}
+      <SEO title={metaTitle} description={desc} keywords={keywords}
         canonical={`https://convertmyfilepro.com/convert/${slug}`} />
       <FAQSchema faqs={faqs} />
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold mb-3">{title}</h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">
-          {isSpanish ? `Convierte ${tool.slug.replace(/-/g, ' ')} gratis.` : tool.description}
+          {isSpanish ? t('ui.seoTool.metaDescription', { name: tool.h1Es }) : tool.description}
         </p>
       </div>
       <ToolLayout
         toolId={slug || ''} title={isSpanish ? tool.h1Es : tool.title}
-        description={desc} seoTitle={tool.seoTitle} seoDescription={tool.seoDescription}
+        description={desc} seoTitle={metaTitle} seoDescription={desc}
         accept={tool.accept} multiple={tool.multiple} maxFiles={tool.maxFiles}
         onConvert={handleConvert} outputFormat={tool.outputFormat} keywords={keywords} faqItems={faqs}
       />
       <section className="py-12">
         <h2 className="text-2xl font-bold text-center mb-8">
-          {isSpanish ? 'C\u00f3mo convertir en 3 pasos' : 'How to convert in 3 steps'}
+          {t('ui.seoTool.steps')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {steps.map((step, i) => (
@@ -223,16 +224,16 @@ const SeoToolPage: React.FC = () => {
           ))}
         </div>
       </section>
-      {related.length > 0 && renderRelated(related, isSpanish)}
+      {related.length > 0 && renderRelated(related, isSpanish, t('ui.seoTool.related'), t('ui.seoTool.use'))}
     </div>
   );
 };
 
-function renderRelated(tools: ReturnType<typeof getRelatedTools>, isSpanish: boolean) {
+function renderRelated(tools: ReturnType<typeof getRelatedTools>, isSpanish: boolean, relatedTitle: string, useLabel: string) {
   return (
     <section className="py-8">
       <h2 className="text-2xl font-bold text-center mb-6">
-        {isSpanish ? 'Herramientas relacionadas' : 'Related tools'}
+        {relatedTitle}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {tools.map((rt) => (
@@ -242,10 +243,10 @@ function renderRelated(tools: ReturnType<typeof getRelatedTools>, isSpanish: boo
                 {isSpanish ? rt.h1Es : rt.h1}
               </h3>
               <p className="text-xs text-muted line-clamp-2">
-                {isSpanish ? `Convertir ${rt.slug.replace(/-/g, ' ')} gratis` : rt.description}
+                {isSpanish ? rt.h1Es : rt.description}
               </p>
               <div className="flex items-center text-accent text-xs font-medium mt-2">
-                <span>{isSpanish ? 'Usar' : 'Use'}</span>
+                <span>{useLabel}</span>
                 <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-1" />
               </div>
             </Card>

@@ -1,5 +1,6 @@
 import { canvasToBlob } from '@/utils/fileHelpers';
 import imageCompression from 'browser-image-compression';
+import i18n from '@/i18n';
 
 export interface ConvertImageOptions {
   format: 'jpeg' | 'png' | 'webp' | 'avif';
@@ -35,7 +36,7 @@ export const convertImage = async (
     canvas.height = img.height;
     
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to get canvas context');
+    if (!ctx) throw new Error(i18n.t('ui.errors.canvasContext'));
     
     // Draw image
     ctx.drawImage(img, 0, 0);
@@ -75,7 +76,7 @@ export const convertImageWithCanvas = async (
     canvas.height = img.height;
 
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to get canvas context');
+    if (!ctx) throw new Error(i18n.t('ui.errors.canvasContext'));
 
     ctx.drawImage(img, 0, 0);
 
@@ -129,7 +130,7 @@ export const resizeImage = async (
     canvas.height = targetHeight;
     
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to get canvas context');
+    if (!ctx) throw new Error(i18n.t('ui.errors.canvasContext'));
     
     // Use better quality scaling
     ctx.imageSmoothingEnabled = true;
@@ -179,7 +180,7 @@ export const enhanceImage = async (file: File): Promise<Blob> => {
     canvas.height = img.height;
     
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to get canvas context');
+    if (!ctx) throw new Error(i18n.t('ui.errors.canvasContext'));
     
     // Apply sharpening and contrast enhancement
     ctx.filter = 'contrast(1.1) saturate(1.1)';
@@ -283,7 +284,7 @@ export const addWatermark = async (
     canvas.height = img.height;
     
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to get canvas context');
+    if (!ctx) throw new Error(i18n.t('ui.errors.canvasContext'));
     
     // Draw original image
     ctx.drawImage(img, 0, 0);

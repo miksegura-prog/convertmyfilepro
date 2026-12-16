@@ -33,19 +33,19 @@ const FlacToMp3: React.FC = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Music className="w-5 h-5 text-primary" />
-          <Label className="text-base font-semibold">Audio Quality (Bitrate)</Label>
+          <Label className="text-base font-semibold">{t('ui.audio.qualityLabel')}</Label>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setBitrate(128)}
           className={`p-4 rounded-xl border text-left transition-all ${bitrate === 128 ? 'border-accent bg-accent/10' : 'border-border hover:border-muted'}`}>
-          <div className="font-semibold text-sm">128 kbps (Standard)</div>
-          <div className="text-xs mt-1">Good for podcasts & voice</div>
+          <div className="font-semibold text-sm">128 kbps ({t('ui.audio.standard')})</div>
+          <div className="text-xs mt-1">{t('ui.audio.voiceQuality')}</div>
         </button>
         <button type="button" onClick={() => setBitrate(192)}
           className={`p-4 rounded-xl border text-left transition-all ${bitrate === 192 ? 'border-accent bg-accent/10' : 'border-border hover:border-muted'}`}>
-          <div className="font-semibold text-sm">192 kbps (High Quality)</div>
-          <div className="text-xs mt-1">Excellent for music</div>
+          <div className="font-semibold text-sm">192 kbps ({t('ui.audio.highQuality')})</div>
+          <div className="text-xs mt-1">{t('ui.audio.musicQuality')}</div>
         </button>
       </div>
     </div>

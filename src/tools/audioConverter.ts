@@ -1,4 +1,5 @@
 import lameBundleUrl from 'lamejs/lame.all.js?url';
+import i18n from '@/i18n';
 
 /**
  * The npm lamejs CommonJS entry can throw "MPEGMode is not defined" at
@@ -31,11 +32,11 @@ const getLameBrowserBundle = (): Promise<LameBrowserBundle> => {
       script.onload = () => {
         const loaded = browser.lamejs;
         if (loaded?.Mp3Encoder) resolve(loaded);
-        else reject(new Error('El codificador MP3 no se ha cargado correctamente.'));
+        else reject(new Error(i18n.t('ui.errors.mp3EncoderLoad')));
       };
       script.onerror = () => {
         script.remove();
-        reject(new Error('No se pudo cargar el codificador MP3. Revisa la conexión y vuelve a intentarlo.'));
+        reject(new Error(i18n.t('ui.errors.mp3EncoderNetwork')));
       };
       document.head.appendChild(script);
     }).catch((error: unknown) => {

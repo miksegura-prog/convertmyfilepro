@@ -1,5 +1,6 @@
 import { PDFDocument, PDFImage } from 'pdf-lib';
 import { readFileAsArrayBuffer } from '@/utils/fileHelpers';
+import i18n from '@/i18n';
 
 export const mergePdfs = async (files: File[]): Promise<Blob> => {
   const mergedPdf = await PDFDocument.create();
@@ -94,7 +95,7 @@ export const compressPdf = async (file: File): Promise<Blob> => {
 export const pdfToJpg = async (file: File): Promise<Blob[]> => {
   // For now, return empty array - pdf.js integration can be added later
   // This is a placeholder that would need pdf.js to be properly set up
-  throw new Error(`PDF to JPG conversion for "${file.name}" requires pdf.js setup`);
+  throw new Error(i18n.t('ui.errors.pdfToJpgRequires', { file: file.name }));
 };
 
 export const jpgToPdf = async (files: File[]): Promise<Blob> => {

@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { txtToPdf } from '@/tools/documentConverter';
 import type { FileWithPreview } from '@/types';
 
 const TxtToPdf: React.FC = () => {
+  const { t } = useTranslation();
 
   const handleConvert = async (
     files: FileWithPreview[],
@@ -28,10 +30,10 @@ const TxtToPdf: React.FC = () => {
   return (
     <ToolLayout
       toolId="txt-to-pdf"
-      title="TXT / HTML a PDF"
-      description="Convierte archivos de texto plano (.txt) o páginas HTML a documentos PDF profesionales con paginación limpia."
-      seoTitle="Convertir TXT o HTML a PDF Online Gratis | ConvertMyFilePro"
-      seoDescription="Convierte archivos de texto y código HTML a PDF sin software adicional. 100% en el navegador y con total privacidad."
+      title={t('tools.txtToPdf.title')}
+      description={t('tools.txtToPdf.description')}
+      seoTitle={t('tools.txtToPdf.seoTitle')}
+      seoDescription={t('tools.txtToPdf.seoDescription')}
       accept=".txt,.html,.htm,text/plain,text/html"
       multiple={true}
       maxFiles={20}
