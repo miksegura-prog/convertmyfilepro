@@ -628,6 +628,12 @@
     "allTools": "All Tools"
   },
   "ui": {
+    "navigation": {
+      "pageNotFound": "Page not found"
+    },
+    "image": {
+      "auto": "Auto"
+    },
     "upload": {
       "filesSelected": "Selected files: {{count}}",
       "fileSelected": "File selected",
