@@ -628,6 +628,16 @@
     "allTools": "All Tools"
   },
   "ui": {
+    "homeFeatures": {
+      "secureTitle": "100% secure",
+      "secureText": "Processing in your browser.",
+      "fastTitle": "Fast",
+      "fastText": "No upload wait times.",
+      "privateTitle": "Private",
+      "privateText": "Your files never leave your device.",
+      "everywhereTitle": "Works everywhere",
+      "everywhereText": "Compatible with modern browsers."
+    },
     "navigation": {
       "pageNotFound": "Page not found"
     },
