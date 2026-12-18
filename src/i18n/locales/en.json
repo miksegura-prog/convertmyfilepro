@@ -81,7 +81,7 @@
     "upgrade": "See plans and pricing",
     "comingSoonNote": "Advanced paragraph editing and priority processing: Coming soon (not available yet).",
     "benefits": {
-      "adFree": "No ads, including Monetag ads",
+      "adFree": "No Google AdSense ads",
       "unlimitedBatch": "Expanded batches: up to 20 files per batch (3 on Free)",
       "largeVideos": "Video compression up to 50 MB is also included on Free",
       "ocrExpanded": "Expanded OCR: no 2-page-per-session cap",
@@ -887,8 +887,9 @@
     "navigation": {
       "pageNotFound": "Page not found"
     },
+    "ocr": { "confidence": "Recognition confidence" },
     "image": {
-      "auto": "Auto"
+      "auto": "Auto", "qualitySizeHint": "Higher quality usually means a larger file."
     },
     "upload": {
       "filesSelected": "Selected files: {{count}}",
