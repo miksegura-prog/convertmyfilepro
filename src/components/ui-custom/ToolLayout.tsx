@@ -277,10 +277,10 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
-                        {convertedFiles.length} archivos convertidos
+                        {t('ui.tool.filesConverted', { count: convertedFiles.length })}
                       </p>
                       <p className="text-xs text-blue-700 dark:text-blue-400">
-                        Descárgalos todos juntos en un único archivo comprimido ZIP
+                        {t('ui.tool.zipHint')}
                       </p>
                     </div>
                   </div>
