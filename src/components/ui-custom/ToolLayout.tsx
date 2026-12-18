@@ -202,6 +202,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
               setIsDragging={setIsDragging}
               accept={accept}
               multiple={multiple}
+              maxSizeMB={50}
               error={error}
             />
           )}
