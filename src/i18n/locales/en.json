@@ -917,7 +917,7 @@
       "downloadAllZip": "Download all (.ZIP)",
       "convertMore": "Convert more",
       "conversionFailed": "Conversion failed.",
-      "zipFailed": "Could not create the ZIP archive."
+      "zipFailed": "Could not create the ZIP archive.", "filesConverted": "{{count}} converted files", "zipHint": "Download them together as a ZIP archive."
     },
     "audio": {
       "qualityLabel": "Audio quality (bitrate)",
