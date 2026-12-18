@@ -14,6 +14,7 @@ interface DropZoneProps {
   setIsDragging: (dragging: boolean) => void;
   accept?: string;
   multiple?: boolean;
+  maxSizeMB?: number;
   error?: string | null;
 }
 
@@ -35,6 +36,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
   setIsDragging,
   accept = '*/*',
   multiple = true,
+  maxSizeMB = 50,
   error
 }) => {
   const { t } = useTranslation();
@@ -113,7 +115,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
           </div>
           
           <p className="text-xs text-[var(--color-muted)]">
-            {t('common.fileSizeLimit', { size: 50 })}
+            {t('common.fileSizeLimit', { size: maxSizeMB })}
           </p>
         </div>
       </div>

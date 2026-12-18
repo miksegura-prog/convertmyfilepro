@@ -81,7 +81,7 @@
     "upgrade": "See plans and pricing",
     "comingSoonNote": "Advanced paragraph editing and priority processing: Coming soon (not available yet).",
     "benefits": {
-      "adFree": "No ads, including Monetag ads",
+      "adFree": "No Google AdSense ads",
       "unlimitedBatch": "Expanded batches: up to 20 files per batch (3 on Free)",
       "largeVideos": "Video compression up to 50 MB is also included on Free",
       "ocrExpanded": "Expanded OCR: no 2-page-per-session cap",
@@ -168,7 +168,7 @@
       },
       "ads": {
         "title": "With ads",
-        "description": "The free version is funded by advertising (Monetag/AdSense)."
+        "description": "The Free version may show Google AdSense ads when configured."
       },
       "everythingFree": {
         "title": "Everything in Free",
@@ -192,7 +192,7 @@
       },
       "noAds": {
         "title": "No ads",
-        "description": "Ads, including Monetag, are hidden once PRO is activated in the browser."
+        "description": "Google AdSense ads are hidden when PRO is activated in the browser."
       },
       "advancedEditing": {
         "title": "Advanced paragraph editing",
@@ -291,9 +291,9 @@
     },
     "compressImage": {
       "title": "Compress Image",
-      "description": "Reduce image file size without losing quality",
+      "description": "Reduce image size by adjusting compression and quality",
       "seoTitle": "Compress Images Online Free | Image Compressor | ConvertMyFilePro",
-      "seoDescription": "Free online image compressor. Reduce image file size while maintaining quality. Supports JPG, PNG, WEBP. Fast and secure.",
+      "seoDescription": "Free online image compressor. Adjust compression to balance file size and image quality. Supports JPG, PNG and WEBP. Fast and secure.",
       "quality": "Quality",
       "originalSize": "Original size",
       "compressedSize": "Compressed size",
@@ -494,13 +494,13 @@
       "title": "WAV to MP3",
       "description": "Convert WAV audio files to compressed MP3 format",
       "seoTitle": "Convert WAV to MP3 Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online WAV to MP3 converter. Reduce audio file size without noticeable quality loss. Private, no upload required."
+      "seoDescription": "Free online WAV to MP3 converter. Create 128 or 192 kbps MP3 using adjustable lossy compression. Private, no upload required."
     },
     "compressVideo": {
       "title": "Compress Video for WhatsApp",
       "description": "Reduce video file size for WhatsApp sharing",
       "seoTitle": "Compress Video for WhatsApp Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online video compressor. Reduce video size under 16MB for WhatsApp. Fast, private, no server upload."
+      "seoDescription": "Free online video compressor. Compress videos up to 50 MB in your browser and choose an output-size target. Results vary."
     },
     "srtToVtt": {
       "title": "SRT to VTT",
@@ -560,7 +560,7 @@
       "title": "FLAC to MP3",
       "description": "Convert FLAC audio files to compressed MP3 format",
       "seoTitle": "Convert FLAC to MP3 Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online FLAC to MP3 converter. Reduce FLAC file size to MP3 without noticeable quality loss. Private, no upload required.",
+      "seoDescription": "Free online FLAC to MP3 converter. Convert lossless FLAC to lossy MP3 at 128 or 192 kbps. Private, no upload required.",
       "faq1": { "q": "What is FLAC format?", "a": "FLAC (Free Lossless Audio Codec) is a high-quality audio format that preserves all audio data. Files are typically 3-5 times larger than MP3." },
       "faq2": { "q": "Why convert FLAC to MP3?", "a": "MP3 files are much smaller and universally compatible with all devices, music players, and messaging apps. Perfect for sharing." },
       "faq3": { "q": "Will I lose audio quality?", "a": "MP3 uses lossy compression. At 192 kbps the difference is barely noticeable for most listeners. You save significant storage space." }
@@ -578,11 +578,264 @@
       "title": "WAV to WAV",
       "description": "Convert WAV audio files to uncompressed WAV format",
       "seoTitle": "Convert WAV to WAV Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online WAV converter. Convert and normalize audio files to standard WAV format. Lossless, private, no upload required.",
+      "seoDescription": "Free online WAV converter. Convert compatible audio files to WAV PCM in your browser. This tool does not produce FLAC.",
       "faq1": { "q": "What is WAV format?", "a": "WAV is an uncompressed audio format developed by Microsoft and IBM. It preserves full audio quality with no data loss." },
       "faq2": { "q": "Why convert audio to WAV?", "a": "WAV is the standard format for professional audio editing, DAWs, and CD burning. It maintains full 16-bit PCM quality." },
       "faq3": { "q": "Is WAV lossless?", "a": "Yes. WAV is a lossless format. The audio data is preserved bit-perfect without any compression artifacts." }
     }
+  },
+  "toolFaq": {
+    "wav-to-mp3": [
+      {
+        "question": "Will the audio quality be affected?",
+        "answer": "MP3 uses lossy compression to reduce file size. You can choose from the available quality settings according to your needs. Higher bitrates preserve more detail from the original audio but produce larger files."
+      },
+      {
+        "question": "Which quality options are available?",
+        "answer": "Choose 128 kbps or 192 kbps. For music, 192 kbps retains more detail but uses more space."
+      },
+      {
+        "question": "Is my WAV uploaded to a server?",
+        "answer": "No. The audio is converted in your browser and the MP3 is downloaded to your device."
+      }
+    ],
+    "jpg-to-png": [
+      {
+        "question": "Does JPG to PNG restore lost quality?",
+        "answer": "No. PNG avoids further lossy compression but cannot recover detail already discarded by JPEG."
+      },
+      {
+        "question": "Can I convert multiple JPG files?",
+        "answer": "Yes. This tool supports up to 10 images per batch; Free allows up to 3 per batch."
+      }
+    ],
+    "png-to-jpg": [
+      {
+        "question": "Does JPG preserve PNG transparency?",
+        "answer": "No. JPG does not support transparency; check the background of the downloaded file."
+      },
+      {
+        "question": "What does the quality setting change?",
+        "answer": "JPG uses lossy compression. Higher quality usually means a larger file."
+      }
+    ],
+    "avif-to-jpg": [
+      {
+        "question": "Can AVIF to JPG reduce image quality?",
+        "answer": "It can introduce additional quality loss because JPG uses lossy compression."
+      },
+      {
+        "question": "Does JPG preserve transparency?",
+        "answer": "No. JPG does not support transparency."
+      }
+    ],
+    "avif-to-png": [
+      {
+        "question": "Why convert AVIF to PNG?",
+        "answer": "For editing or sharing with apps that do not support AVIF; PNG saves decoded pixels without further lossy compression."
+      },
+      {
+        "question": "Is PNG always smaller?",
+        "answer": "No. A PNG can be considerably larger than the original AVIF."
+      }
+    ],
+    "webp-to-png": [
+      {
+        "question": "Is WebP transparency preserved?",
+        "answer": "PNG supports transparency and can preserve it when present in the original WebP."
+      },
+      {
+        "question": "Does PNG improve the original WebP quality?",
+        "answer": "It cannot restore previously lost data; it avoids further lossy encoding."
+      }
+    ],
+    "resize-image": [
+      {
+        "question": "What does keep aspect ratio mean?",
+        "answer": "It prevents distortion by calculating height from width, or vice versa."
+      },
+      {
+        "question": "Does enlarging an image restore detail?",
+        "answer": "No. Resizing interpolates pixels but cannot restore missing information."
+      }
+    ],
+    "compress-image": [
+      {
+        "question": "Is image compression always lossless?",
+        "answer": "No. Visible quality can change depending on the format and setting. Review the result."
+      },
+      {
+        "question": "What does the quality control do?",
+        "answer": "It helps balance compressed file size and image detail."
+      }
+    ],
+    "merge-pdf": [
+      {
+        "question": "Are the PDF pages kept in order?",
+        "answer": "Pages are added in the order of the selected PDF files. Review the result."
+      },
+      {
+        "question": "Does merging PDFs perform OCR?",
+        "answer": "No. It combines existing pages without recognizing scanned text."
+      }
+    ],
+    "split-pdf": [
+      {
+        "question": "How do I select pages?",
+        "answer": "Enter page numbers and ranges such as 1-3, 5, 8-10."
+      },
+      {
+        "question": "Does splitting change the PDF text?",
+        "answer": "It extracts pages without making scanned images editable."
+      }
+    ],
+    "jpg-to-pdf": [
+      {
+        "question": "Will text inside the images be editable?",
+        "answer": "No. JPGs are embedded as images; use OCR to extract text."
+      },
+      {
+        "question": "Can I include several pictures?",
+        "answer": "Yes. You can create one PDF from multiple JPG images."
+      }
+    ],
+    "docx-to-pdf": [
+      {
+        "question": "Is the Word layout preserved exactly?",
+        "answer": "Complex layouts, fonts and tables may differ. Check the downloaded PDF."
+      },
+      {
+        "question": "Do I need Microsoft Word?",
+        "answer": "No. Conversion is processed directly in your browser."
+      }
+    ],
+    "xlsx-to-pdf": [
+      {
+        "question": "How do Excel tables appear in PDF?",
+        "answer": "Sheets are rendered in PDF. Wide tables and complex formatting may need review."
+      },
+      {
+        "question": "Are formulas retained as editable cells?",
+        "answer": "No. PDF is a representation of the document, not an editable spreadsheet."
+      }
+    ],
+    "txt-to-pdf": [
+      {
+        "question": "Does it accept TXT and HTML?",
+        "answer": "Yes, it accepts TXT and HTML files. Complex HTML layouts may differ in the PDF."
+      },
+      {
+        "question": "Is the content processed locally?",
+        "answer": "Yes. Conversion runs in your browser."
+      }
+    ],
+    "flac-to-mp3": [
+      {
+        "question": "Is FLAC to MP3 lossless?",
+        "answer": "No. FLAC is lossless, but MP3 uses lossy compression."
+      },
+      {
+        "question": "Which MP3 quality can I choose?",
+        "answer": "You can select 128 kbps or 192 kbps."
+      }
+    ],
+    "ogg-to-mp3": [
+      {
+        "question": "Can converting OGG to MP3 affect quality?",
+        "answer": "Yes. Re-encoding to MP3 uses lossy compression."
+      },
+      {
+        "question": "Which bitrate can I use?",
+        "answer": "Available options are 128 kbps and 192 kbps."
+      }
+    ],
+    "wav-to-flac": [
+      {
+        "question": "Does this tool currently generate FLAC?",
+        "answer": "This route currently downloads WAV, not FLAC. Do not rely on it for FLAC encoding until fixed."
+      },
+      {
+        "question": "Are WAV and FLAC the same?",
+        "answer": "No. WAV typically contains uncompressed PCM; FLAC uses lossless compression."
+      }
+    ],
+    "compress-video-whatsapp": [
+      {
+        "question": "How large can a video be on Free?",
+        "answer": "Free and PRO both accept files up to 50 MB. Speed depends on your device."
+      },
+      {
+        "question": "Are output size and quality guaranteed?",
+        "answer": "No. Selected sizes are targets; actual output may vary."
+      }
+    ],
+    "srt-to-vtt": [
+      {
+        "question": "What changes from SRT to VTT?",
+        "answer": "A WEBVTT header is added and timestamps are adapted; cue numbers may be omitted."
+      },
+      {
+        "question": "Is all styling preserved?",
+        "answer": "Advanced styling compatibility is not guaranteed. Review the result."
+      }
+    ],
+    "vtt-to-srt": [
+      {
+        "question": "Is WebVTT styling lost?",
+        "answer": "SRT supports fewer styles and metadata, so some may be lost."
+      },
+      {
+        "question": "Should I review timing?",
+        "answer": "Yes, especially if the source VTT includes complex cue settings."
+      }
+    ],
+    "txt-to-srt": [
+      {
+        "question": "Does this tool synchronize with audio?",
+        "answer": "No. It estimates times from paragraph length; it does not analyze audio."
+      },
+      {
+        "question": "How can I get precise timings?",
+        "answer": "Review and adjust the SRT in a subtitle editor before publishing."
+      }
+    ],
+    "ocr": [
+      {
+        "question": "What is the Free OCR limit?",
+        "answer": "Free allows 2 OCR operations per session; PRO removes that cap. Images may be up to 10 MB."
+      },
+      {
+        "question": "Is OCR always accurate?",
+        "answer": "No. It depends on image quality, selected language and legibility. Proofread the text."
+      }
+    ],
+    "pdf-studio": [
+      {
+        "question": "What tools does PDF Studio include?",
+        "answer": "It groups Beta PDF text editing with merging, splitting and conversion tools."
+      },
+      {
+        "question": "Can it edit any PDF?",
+        "answer": "No. Editing depends on fonts and encoding; scanned PDFs may require OCR."
+      }
+    ],
+    "pdf-studio-edit": [
+      {
+        "question": "Does PDF text replacement reflow paragraphs?",
+        "answer": "No. This Beta does not automatically reflow text; long replacements can overflow."
+      },
+      {
+        "question": "What are the limitations of embedded fonts?",
+        "answer": "Some subset fonts only support glyphs already present in the document."
+      }
+    ],
+    "webp-to-jpg": [{"question":"Does WebP to JPG preserve transparency?","answer":"No. JPG does not support transparency and uses lossy compression."},{"question":"Why convert WebP to JPG?","answer":"For compatibility with apps and devices that require JPG."}],
+    "heic-to-jpg": [{"question":"Does HEIC to JPG reduce quality?","answer":"JPG uses lossy compression; the result may lose some detail from the original HEIC image."},{"question":"Do I need to install software to convert HEIC?","answer":"No. Conversion takes place in your browser; review the output for unusual source files."}],
+    "compress-pdf": [{"question":"Does PDF compression always retain the same quality?","answer":"A specific size reduction or identical quality is not guaranteed for every document; review the result."},{"question":"Can scanned PDFs be compressed too?","answer":"It depends on how images are stored and the structure of the original PDF."}],
+    "png-to-pdf": [{"question":"Does PDF preserve PNG transparency?","answer":"PDF can display transparent images, but check how they appear in your intended PDF viewer."},{"question":"Will text inside the PNG become editable?","answer":"No. An image embedded in a PDF is not automatically converted to editable text."}],
+    "html-to-pdf": [{"question":"Does HTML to PDF preserve all styling exactly?","answer":"Not necessarily. Complex layouts may render differently; check tables, images and page breaks."},{"question":"Can I convert a website just by entering its URL?","answer":"This tool is designed for HTML files; it does not promise to fetch sites by URL."}],
+    "mp4-to-mp3": [{"question":"What is extracted from an MP4 file?","answer":"The available audio track is decoded and encoded as MP3; the output contains no video."},{"question":"Is MP4 to MP3 extraction lossless?","answer":"No. MP3 uses lossy compression and may reduce fidelity compared with the source audio."}],
+    "ocr-image-to-text": [{"question":"Does OCR guarantee error-free text?","answer":"No. Accuracy depends on image resolution, fonts and the selected recognition language."},{"question":"What is the free OCR limit?","answer":"Free allows up to 2 OCR operations per browser tab session; PRO removes that limit. Images may be up to 10 MB."}]
   },
   "faq": {
     "title": "Frequently Asked Questions",
@@ -596,7 +849,7 @@
     },
     "limits": {
       "question": "Are there file size limits?",
-      "answer": "Yes, to ensure smooth performance in your browser, we limit file sizes to 50MB per file for most tools."
+      "answer": "Yes, to ensure smooth performance in your browser, we limit file sizes to 50 MB per file for most tools."
     },
     "quality": {
       "question": "Will my image quality be affected?",
@@ -641,8 +894,9 @@
     "navigation": {
       "pageNotFound": "Page not found"
     },
+    "ocr": { "confidence": "Recognition confidence" },
     "image": {
-      "auto": "Auto"
+      "auto": "Auto", "qualitySizeHint": "Higher quality usually means a larger file."
     },
     "upload": {
       "filesSelected": "Selected files: {{count}}",
@@ -663,7 +917,7 @@
       "downloadAllZip": "Download all (.ZIP)",
       "convertMore": "Convert more",
       "conversionFailed": "Conversion failed.",
-      "zipFailed": "Could not create the ZIP archive."
+      "zipFailed": "Could not create the ZIP archive.", "filesConverted": "{{count}} converted files", "zipHint": "Download them together as a ZIP archive."
     },
     "audio": {
       "qualityLabel": "Audio quality (bitrate)",

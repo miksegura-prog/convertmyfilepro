@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { SEO } from '@/components/ui-custom/SEO';
+import { FAQ } from '@/components/ui-custom/FAQ';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -177,6 +178,8 @@ const PdfStudio: React.FC = () => {
             </ul>
           </Card>
         </section>
+
+        <FAQ toolId="pdf-studio" />
 
         {/* Nota de privacidad */}
         <p className="text-center text-sm text-[var(--color-muted)] mb-4">

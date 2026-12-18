@@ -16,6 +16,7 @@ import { ProModal } from './ProModal';
 import type { FileWithPreview } from '@/types';
 import { SEO } from './SEO';
 import { downloadBlob } from '@/utils/fileHelpers';
+import { FREE_BATCH_FILES } from '@/config/plans';
 
 interface ProLimits {
   maxFiles?: number;
@@ -36,6 +37,7 @@ interface ToolLayoutProps {
   onConvert: (files: FileWithPreview[], options: { setProgress: (p: number) => void }) => Promise<void>;
   outputFormat?: string;
   faqItems?: Array<{ question: string; answer: string }>;
+  faqSchema?: boolean;
   keywords?: string[];
   proRequired?: ProLimits;
 }
@@ -53,6 +55,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   onConvert,
   outputFormat,
   faqItems,
+  faqSchema = true,
   keywords = [],
   proRequired
 }) => {
@@ -86,6 +89,15 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   const handleConvert = async () => {
     if (files.length === 0) return;
 
+    // Apply the advertised Free batch limit uniformly, including SEO routes.
+    // Previously some multi-file tools omitted proRequired and accepted 10–20
+    // files on Free despite the documented Free limit of 3.
+    if (!isPro && multiple && files.length > FREE_BATCH_FILES) {
+      setProModalTrigger('batch');
+      setProModalOpen(true);
+      return;
+    }
+
     // Check PRO limits before conversion
     if (!isPro && proRequired) {
       // Check max files limit
@@ -95,7 +107,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
         return;
       }
 
-      // Check max size per file (e.g. video > 25MB)
+      // Check any tool-specific file size limit.
       if (proRequired.maxSizeMB) {
         const maxBytes = proRequired.maxSizeMB * 1024 * 1024;
         const oversized = files.some(f => f.file.size > maxBytes);
@@ -200,6 +212,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
               setIsDragging={setIsDragging}
               accept={accept}
               multiple={multiple}
+              maxSizeMB={50}
               error={error}
             />
           )}
@@ -264,10 +277,10 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
-                        {convertedFiles.length} archivos convertidos
+                        {t('ui.tool.filesConverted', { count: convertedFiles.length })}
                       </p>
                       <p className="text-xs text-blue-700 dark:text-blue-400">
-                        Descárgalos todos juntos en un único archivo comprimido ZIP
+                        {t('ui.tool.zipHint')}
                       </p>
                     </div>
                   </div>
@@ -303,7 +316,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
         </Card>
 
         {/* FAQ */}
-        <FAQ items={faqItems} />
+        <FAQ items={faqItems} toolId={toolId} includeSchema={faqSchema} />
 
         {/* PRO Upgrade Modal */}
         <ProModal

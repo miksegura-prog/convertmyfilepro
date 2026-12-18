@@ -45,6 +45,19 @@ export default {
       return handleVerifyStripe(request, env);
     }
 
+    // Ensure the retired advertising service-worker marker is always refreshed.
+    // Avoid Clear-Site-Data: it would also erase legitimate Free/PRO preferences.
+    if (url.pathname === '/sw.js') {
+      const response = await env.ASSETS.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+
     // Forward static files and client-side routes to the configured assets binding.
     return env.ASSETS.fetch(request);
   },

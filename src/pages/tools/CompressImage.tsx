@@ -41,7 +41,7 @@ const CompressImage: React.FC = () => {
           step={5}
         />
         <p className="text-xs text-[var(--color-muted)] mt-2">
-          Higher quality = larger file size
+          {t('ui.image.qualitySizeHint')}
         </p>
       </div>
     </div>

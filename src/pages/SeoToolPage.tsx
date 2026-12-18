@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, FileText } from 'lucide-react';
 import { getSeoTool, getRelatedTools } from '@/data/seoTools';
-import { SEO, FAQSchema } from '@/components/ui-custom/SEO';
+import { SEO } from '@/components/ui-custom/SEO';
+import { FAQ } from '@/components/ui-custom/FAQ';
 import { ToolLayout } from '@/components/ui-custom/ToolLayout';
 import { convertImage } from '@/tools/imageConverter';
 import { convertAudioToMp3, convertAudioToWav } from '@/tools/audioConverter';
@@ -178,7 +179,7 @@ const SeoToolPage: React.FC = () => {
     return (
       <div className="max-w-4xl mx-auto">
         <SEO title={metaTitle} description={desc} keywords={keywords} />
-        <FAQSchema faqs={faqs} />
+
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold mb-3">{title}</h1>
           <p>{desc}</p>
@@ -189,6 +190,7 @@ const SeoToolPage: React.FC = () => {
             <FileText className="w-5 h-5" />{t('ui.seoTool.useOcr')}
           </Link>
         </Card>
+        <FAQ items={faqs} />
         {related.length > 0 && renderRelated(related, isSpanish, t('ui.seoTool.related'), t('ui.seoTool.use'))}
       </div>
     );
@@ -198,7 +200,7 @@ const SeoToolPage: React.FC = () => {
     <div className="max-w-4xl mx-auto">
       <SEO title={metaTitle} description={desc} keywords={keywords}
         canonical={`https://convertmyfilepro.com/convert/${slug}`} />
-      <FAQSchema faqs={faqs} />
+
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold mb-3">{title}</h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">

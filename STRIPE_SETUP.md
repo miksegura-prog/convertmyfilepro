@@ -69,7 +69,7 @@ STRIPE_SECRET_KEY = SU_STRIPE_SECRET_KEY_AQUI
 
 | Beneficio | FREE | PRO |
 |---|---|---|
-| Anuncios (AdSlot, Monetag vignette/push, AdSense) | Visibles | Ocultos al activar PRO en el navegador |
+| Publicidad (espacios compatibles con AdSense) | Puede mostrarse si AdSense está configurado | Oculta al activar PRO en el navegador |
 | Archivos por lote | Máximo 3 | Hasta 20 en las herramientas que lo permiten |
 | Compresión de vídeo (archivo de entrada) | 50 MB | 50 MB (misma velocidad de compresión) |
 | OCR (imagen a texto) | 2 páginas/sesión | Sin ese tope |
