@@ -293,7 +293,7 @@
       "title": "Compress Image",
       "description": "Reduce image size by adjusting compression and quality",
       "seoTitle": "Compress Images Online Free | Image Compressor | ConvertMyFilePro",
-      "seoDescription": "Free online image compressor. Reduce image file size while maintaining quality. Supports JPG, PNG, WEBP. Fast and secure.",
+      "seoDescription": "Free online image compressor. Adjust compression to balance file size and image quality. Supports JPG, PNG and WEBP. Fast and secure.",
       "quality": "Quality",
       "originalSize": "Original size",
       "compressedSize": "Compressed size",
@@ -494,13 +494,13 @@
       "title": "WAV to MP3",
       "description": "Convert WAV audio files to compressed MP3 format",
       "seoTitle": "Convert WAV to MP3 Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online WAV to MP3 converter. Reduce audio file size without noticeable quality loss. Private, no upload required."
+      "seoDescription": "Free online WAV to MP3 converter. Create 128 or 192 kbps MP3 using adjustable lossy compression. Private, no upload required."
     },
     "compressVideo": {
       "title": "Compress Video for WhatsApp",
       "description": "Reduce video file size for WhatsApp sharing",
       "seoTitle": "Compress Video for WhatsApp Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online video compressor. Reduce video size under 16MB for WhatsApp. Fast, private, no server upload."
+      "seoDescription": "Free online video compressor. Compress videos up to 50 MB in your browser and choose an output-size target. Results vary."
     },
     "srtToVtt": {
       "title": "SRT to VTT",
@@ -560,7 +560,7 @@
       "title": "FLAC to MP3",
       "description": "Convert FLAC audio files to compressed MP3 format",
       "seoTitle": "Convert FLAC to MP3 Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online FLAC to MP3 converter. Reduce FLAC file size to MP3 without noticeable quality loss. Private, no upload required.",
+      "seoDescription": "Free online FLAC to MP3 converter. Convert lossless FLAC to lossy MP3 at 128 or 192 kbps. Private, no upload required.",
       "faq1": { "q": "What is FLAC format?", "a": "FLAC (Free Lossless Audio Codec) is a high-quality audio format that preserves all audio data. Files are typically 3-5 times larger than MP3." },
       "faq2": { "q": "Why convert FLAC to MP3?", "a": "MP3 files are much smaller and universally compatible with all devices, music players, and messaging apps. Perfect for sharing." },
       "faq3": { "q": "Will I lose audio quality?", "a": "MP3 uses lossy compression. At 192 kbps the difference is barely noticeable for most listeners. You save significant storage space." }
@@ -578,7 +578,7 @@
       "title": "WAV to WAV",
       "description": "Convert WAV audio files to uncompressed WAV format",
       "seoTitle": "Convert WAV to WAV Online Free | ConvertMyFilePro",
-      "seoDescription": "Free online WAV converter. Convert and normalize audio files to standard WAV format. Lossless, private, no upload required.",
+      "seoDescription": "Free online WAV converter. Convert compatible audio files to WAV PCM in your browser. This tool does not produce FLAC.",
       "faq1": { "q": "What is WAV format?", "a": "WAV is an uncompressed audio format developed by Microsoft and IBM. It preserves full audio quality with no data loss." },
       "faq2": { "q": "Why convert audio to WAV?", "a": "WAV is the standard format for professional audio editing, DAWs, and CD burning. It maintains full 16-bit PCM quality." },
       "faq3": { "q": "Is WAV lossless?", "a": "Yes. WAV is a lossless format. The audio data is preserved bit-perfect without any compression artifacts." }
