@@ -835,7 +835,7 @@
     "png-to-pdf": [{"question":"Does PDF preserve PNG transparency?","answer":"PDF can display transparent images, but check how they appear in your intended PDF viewer."},{"question":"Will text inside the PNG become editable?","answer":"No. An image embedded in a PDF is not automatically converted to editable text."}],
     "html-to-pdf": [{"question":"Does HTML to PDF preserve all styling exactly?","answer":"Not necessarily. Complex layouts may render differently; check tables, images and page breaks."},{"question":"Can I convert a website just by entering its URL?","answer":"This tool is designed for HTML files; it does not promise to fetch sites by URL."}],
     "mp4-to-mp3": [{"question":"What is extracted from an MP4 file?","answer":"The available audio track is decoded and encoded as MP3; the output contains no video."},{"question":"Is MP4 to MP3 extraction lossless?","answer":"No. MP3 uses lossy compression and may reduce fidelity compared with the source audio."}],
-    "ocr-image-to-text": [{"question":"Does OCR guarantee error-free text?","answer":"No. Accuracy depends on image resolution, fonts and the selected recognition language."},{"question":"What is the free OCR limit?","answer":"The main OCR tool allows 2 scans per Free page visit; PRO removes that counter. Images may be up to 10 MB."}]
+    "ocr-image-to-text": [{"question":"Does OCR guarantee error-free text?","answer":"No. Accuracy depends on image resolution, fonts and the selected recognition language."},{"question":"What is the free OCR limit?","answer":"Free allows up to 2 OCR operations per browser tab session; PRO removes that limit. Images may be up to 10 MB."}]
   },
   "faq": {
     "title": "Frequently Asked Questions",
