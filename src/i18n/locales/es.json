@@ -81,7 +81,7 @@
     "upgrade": "Ver planes y precios",
     "comingSoonNote": "Edición avanzada de párrafos y procesamiento prioritario: Próximamente (aún no disponibles).",
     "benefits": {
-      "adFree": "Sin publicidad, incluidos los anuncios de Monetag",
+      "adFree": "Sin anuncios de Google AdSense",
       "unlimitedBatch": "Lotes ampliados: hasta 20 archivos por lote (3 en Free)",
       "largeVideos": "La compresión de vídeo hasta 50 MB está incluida también en Free",
       "ocrExpanded": "OCR ampliado: sin el tope de 2 páginas por sesión",
@@ -887,8 +887,9 @@
     "navigation": {
       "pageNotFound": "Página no encontrada"
     },
+    "ocr": { "confidence": "Confianza del reconocimiento" },
     "image": {
-      "auto": "Automático"
+      "auto": "Automático", "qualitySizeHint": "Mayor calidad suele significar un archivo más grande."
     },
     "upload": {
       "filesSelected": "Archivos seleccionados: {{count}}",
