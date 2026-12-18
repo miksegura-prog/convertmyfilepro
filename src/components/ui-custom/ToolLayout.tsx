@@ -36,6 +36,7 @@ interface ToolLayoutProps {
   onConvert: (files: FileWithPreview[], options: { setProgress: (p: number) => void }) => Promise<void>;
   outputFormat?: string;
   faqItems?: Array<{ question: string; answer: string }>;
+  faqSchema?: boolean;
   keywords?: string[];
   proRequired?: ProLimits;
 }
@@ -53,6 +54,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   onConvert,
   outputFormat,
   faqItems,
+  faqSchema = true,
   keywords = [],
   proRequired
 }) => {
@@ -303,7 +305,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
         </Card>
 
         {/* FAQ */}
-        <FAQ items={faqItems} />
+        <FAQ items={faqItems} toolId={toolId} includeSchema={faqSchema} />
 
         {/* PRO Upgrade Modal */}
         <ProModal
