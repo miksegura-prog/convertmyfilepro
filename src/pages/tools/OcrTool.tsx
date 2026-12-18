@@ -194,18 +194,18 @@ const OcrTool: React.FC = () => {
               
               {result.confidence > 0 && (
                 <p className="text-sm text-[var(--color-muted)]">
-                  Confidence: {result.confidence.toFixed(1)}%
+                  {t('ui.ocr.confidence')}: {result.confidence.toFixed(1)}%
                 </p>
               )}
               
               <Button onClick={handleReset} variant="outline" className="w-full">
-                {t('common.convert')} More
+                {t('ui.tool.convertMore')}
               </Button>
             </div>
           )}
         </Card>
 
-        <FAQ />
+        <FAQ toolId="ocr" />
 
         {/* PRO Upgrade Modal for OCR limit */}
         <ProModal
