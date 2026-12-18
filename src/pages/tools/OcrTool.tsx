@@ -15,6 +15,18 @@ import { useProStatus } from '@/hooks/useProStatus';
 import { ProModal } from '@/components/ui-custom/ProModal';
 import { FAQ } from '@/components/ui-custom/FAQ';
 
+const OCR_FREE_SESSION_KEY = 'convertmyfilepro_ocr_free_count';
+const OCR_FREE_LIMIT = 2;
+
+function loadOcrFreeCount(): number {
+  try {
+    const value = Number(sessionStorage.getItem(OCR_FREE_SESSION_KEY) || '0');
+    return Number.isFinite(value) ? Math.min(OCR_FREE_LIMIT, Math.max(0, Math.floor(value))) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 const OcrTool: React.FC = () => {
   const { t } = useTranslation();
   const { isPro } = useProStatus();
@@ -22,10 +34,8 @@ const OcrTool: React.FC = () => {
   const [result, setResult] = useState<OcrResult | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [ocrCount, setOcrCount] = useState(0);
+  const [ocrCount, setOcrCount] = useState(loadOcrFreeCount);
   const [proModalOpen, setProModalOpen] = useState(false);
-  const OCR_FREE_LIMIT = 2;
-
   const {
     files,
     isDragging,
@@ -56,7 +66,15 @@ const OcrTool: React.FC = () => {
     try {
       const ocrResult = await extractTextFromImage(files[0].file, language);
       setResult(ocrResult);
-      setOcrCount(prev => prev + 1);
+      setOcrCount(prev => {
+        const next = Math.min(OCR_FREE_LIMIT, prev + 1);
+        try {
+          sessionStorage.setItem(OCR_FREE_SESSION_KEY, String(next));
+        } catch {
+          // Private browsing can disable storage; keep the in-memory limit.
+        }
+        return next;
+      });
     } catch (err) {
       console.error('OCR error:', err);
     } finally {
