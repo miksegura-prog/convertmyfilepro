@@ -828,7 +828,14 @@
         "question": "¿Qué limitaciones tienen las fuentes?",
         "answer": "Algunas fuentes subset solo admiten caracteres ya presentes en el documento."
       }
-    ]
+    ],
+    "webp-to-jpg": [{"question":"¿WEBP a JPG mantiene la transparencia?","answer":"No. El formato JPG no admite transparencia y utiliza compresión con pérdida."},{"question":"¿Por qué convertir WebP a JPG?","answer":"Para compartir imágenes con aplicaciones o dispositivos que requieren JPG."}],
+    "heic-to-jpg": [{"question":"¿Se pierde calidad al convertir HEIC a JPG?","answer":"JPG usa compresión con pérdida; el resultado puede perder algunos detalles del archivo HEIC original."},{"question":"¿Necesito instalar software para convertir HEIC?","answer":"No. La conversión se procesa en el navegador; revisa el resultado si el archivo tiene características especiales."}],
+    "compress-pdf": [{"question":"¿La compresión de PDF conserva siempre la calidad?","answer":"No se garantiza una reducción concreta ni una calidad idéntica en todos los documentos; comprueba el resultado."},{"question":"¿Los PDF escaneados también pueden comprimirse?","answer":"Depende de cómo estén almacenadas las imágenes y de la estructura del PDF original."}],
+    "png-to-pdf": [{"question":"¿El PDF conserva la transparencia del PNG?","answer":"El PDF puede representar imágenes transparentes, pero comprueba su apariencia en el visor donde vayas a utilizarlo."},{"question":"¿El texto de la imagen será editable?","answer":"No. Una imagen PNG incorporada a PDF no se convierte automáticamente en texto editable."}],
+    "html-to-pdf": [{"question":"¿Se respetan exactamente todos los estilos del HTML?","answer":"No necesariamente. El diseño de páginas complejas puede variar en el PDF; comprueba tablas, imágenes y saltos de página."},{"question":"¿Puedo convertir una página web mediante su URL?","answer":"Esta herramienta está orientada a archivos HTML; no promete capturar ni descargar sitios web por URL."}],
+    "mp4-to-mp3": [{"question":"¿Qué se extrae de un MP4?","answer":"Se descodifica la pista de audio disponible y se convierte a MP3; no se incluye vídeo en la descarga."},{"question":"¿La extracción de audio es sin pérdida?","answer":"No. MP3 usa compresión con pérdida y puede reducir la calidad del audio original."}],
+    "ocr-image-to-text": [{"question":"¿El OCR garantiza texto sin errores?","answer":"No. La precisión depende de la resolución de la imagen, la tipografía y el idioma seleccionado."},{"question":"¿Qué límite tiene el OCR gratuito?","answer":"En la herramienta principal hay un máximo de 2 reconocimientos por apertura de la página Free; PRO elimina ese contador. Se admiten imágenes de hasta 10 MB."}]
   },
   "faq": {
     "title": "Preguntas Frecuentes",
