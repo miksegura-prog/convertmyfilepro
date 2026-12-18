@@ -47,7 +47,7 @@ git add .
 git add src/components/ui-custom/MonetagAds.tsx
 
 # Hacer commit con mensaje descriptivo
-git commit -m "Add Monetag ads integration"
+git commit -m "Update website features"
 
 # Subir a GitHub
 git push origin main
