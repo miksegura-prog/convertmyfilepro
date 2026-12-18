@@ -16,6 +16,7 @@ import { ProModal } from './ProModal';
 import type { FileWithPreview } from '@/types';
 import { SEO } from './SEO';
 import { downloadBlob } from '@/utils/fileHelpers';
+import { FREE_BATCH_FILES } from '@/config/plans';
 
 interface ProLimits {
   maxFiles?: number;
@@ -88,6 +89,15 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   const handleConvert = async () => {
     if (files.length === 0) return;
 
+    // Apply the advertised Free batch limit uniformly, including SEO routes.
+    // Previously some multi-file tools omitted proRequired and accepted 10–20
+    // files on Free despite the documented Free limit of 3.
+    if (!isPro && multiple && files.length > FREE_BATCH_FILES) {
+      setProModalTrigger('batch');
+      setProModalOpen(true);
+      return;
+    }
+
     // Check PRO limits before conversion
     if (!isPro && proRequired) {
       // Check max files limit
@@ -97,7 +107,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
         return;
       }
 
-      // Check max size per file (e.g. video > 25MB)
+      // Check any tool-specific file size limit.
       if (proRequired.maxSizeMB) {
         const maxBytes = proRequired.maxSizeMB * 1024 * 1024;
         const oversized = files.some(f => f.file.size > maxBytes);
