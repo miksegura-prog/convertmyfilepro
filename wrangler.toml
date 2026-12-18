@@ -9,3 +9,5 @@ previews = {}
 binding = "ASSETS"
 directory = "./dist"
 not_found_handling = "single-page-application"
+# Run Worker only for Stripe API and retired service-worker cleanup headers.
+run_worker_first = ["/api/*", "/sw.js"]
