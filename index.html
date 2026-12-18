@@ -70,7 +70,17 @@
                 }
               });
               if (isRetiredAdWorker) {
-                registration.unregister().catch(function () {});
+                // Remove only the push subscription owned by this retired
+                // ad registration; never touch other service workers.
+                var pushCleanup = registration.pushManager &&
+                  registration.pushManager.getSubscription
+                  ? registration.pushManager.getSubscription().then(function (subscription) {
+                      return subscription ? subscription.unsubscribe() : undefined;
+                    }).catch(function () {})
+                  : Promise.resolve();
+                Promise.resolve(pushCleanup).then(function () {
+                  return registration.unregister();
+                }).catch(function () {});
               }
             });
           }).catch(function () {});
