@@ -123,6 +123,7 @@ const OcrTool: React.FC = () => {
               setIsDragging={setIsDragging}
               accept="image/*"
               multiple={false}
+              maxSizeMB={10}
               error={error}
             />
           )}
