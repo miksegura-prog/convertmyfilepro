@@ -293,7 +293,7 @@
       "title": "Comprimir Imagen",
       "description": "Reduce el tamaño de las imágenes ajustando la compresión y la calidad",
       "seoTitle": "Comprimir Imágenes Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Compresor de imágenes gratuito en línea. Reduce el tamaño de archivos manteniendo la calidad. Soporta JPG, PNG, WEBP. Rápido y seguro.",
+      "seoDescription": "Compresor de imágenes gratuito en línea. Ajusta la compresión y el equilibrio entre tamaño y calidad. Soporta JPG, PNG y WEBP. Rápido y seguro.",
       "quality": "Calidad",
       "originalSize": "Tamaño original",
       "compressedSize": "Tamaño comprimido",
@@ -494,13 +494,13 @@
       "title": "WAV a MP3",
       "description": "Convierte archivos de audio WAV a MP3 comprimido",
       "seoTitle": "Convertir WAV a MP3 Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Convertidor gratuito de WAV a MP3 en línea. Reduce el peso de tus audios sin pérdida notable de calidad. Privado, sin subida de archivos."
+      "seoDescription": "Convertidor gratuito de WAV a MP3 en línea. Crea MP3 de 128 o 192 kbps con compresión con pérdida ajustable. Privado, sin subida de archivos."
     },
     "compressVideo": {
       "title": "Comprimir Vídeo para WhatsApp",
       "description": "Reduce el tamaño del vídeo para compartir en WhatsApp",
       "seoTitle": "Comprimir Vídeo para WhatsApp Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Compresor de vídeo gratuito en línea. Reduce vídeos a menos de 16MB para WhatsApp. Rápido, privado, sin servidores."
+      "seoDescription": "Compresor de vídeo gratuito en línea. Comprime vídeos de hasta 50 MB en tu navegador y elige un tamaño objetivo. El resultado depende del archivo."
     },
     "srtToVtt": {
       "title": "SRT a VTT",
@@ -560,7 +560,7 @@
       "title": "FLAC a MP3",
       "description": "Convierte archivos de audio FLAC a MP3 comprimido",
       "seoTitle": "Convertir FLAC a MP3 Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Conversor gratuito de FLAC a MP3. Reduce el peso de tus audios FLAC a MP3 sin pérdida notable de calidad. Privado, sin subida de archivos.",
+      "seoDescription": "Conversor gratuito de FLAC a MP3. Convierte FLAC sin pérdida a MP3 con compresión con pérdida a 128 o 192 kbps. Privado, sin subida de archivos.",
       "faq1": { "q": "¿Qué es FLAC?", "a": "FLAC (Free Lossless Audio Codec) es un formato de audio de alta calidad que preserva todos los datos. Los archivos son 3-5 veces más grandes que MP3." },
       "faq2": { "q": "¿Por qué convertir FLAC a MP3?", "a": "MP3 es mucho más pequeño y compatible con todos los dispositivos, reproductores y apps de mensajería." },
       "faq3": { "q": "¿Pierdo calidad de audio?", "a": "MP3 usa compresión con pérdida. A 192 kbps la diferencia es casi imperceptible para la mayoría." }
@@ -578,7 +578,7 @@
       "title": "WAV a WAV",
       "description": "Convierte archivos de audio a formato WAV sin comprimir",
       "seoTitle": "Convertir WAV a WAV Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Conversor gratuito de WAV. Convierte y normaliza archivos de audio a formato WAV estándar. Sin pérdida, privado, sin subir archivos.",
+      "seoDescription": "Conversor gratuito de WAV. Convierte archivos de audio compatibles a WAV PCM en tu navegador. No genera archivos FLAC.",
       "faq1": { "q": "¿Qué es WAV?", "a": "WAV es un formato de audio sin comprimir desarrollado por Microsoft e IBM. Preserva la calidad total sin pérdida de datos." },
       "faq2": { "q": "¿Por qué convertir a WAV?", "a": "WAV es el formato estándar para edición de audio profesional. Mantiene calidad PCM de 16-bit completa." },
       "faq3": { "q": "¿WAV es sin pérdida?", "a": "Sí. WAV es un formato sin pérdida. Los datos de audio se preservan bit por bit." }
