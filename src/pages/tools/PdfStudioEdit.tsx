@@ -1286,7 +1286,7 @@ await addFiles(list);
           </div>
         )}
 
-        <FAQ />
+        <FAQ toolId="pdf-studio-edit" />
       </div>
     </>
   );
