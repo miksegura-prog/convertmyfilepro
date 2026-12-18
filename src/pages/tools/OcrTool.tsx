@@ -66,7 +66,7 @@ const OcrTool: React.FC = () => {
     try {
       const ocrResult = await extractTextFromImage(files[0].file, language);
       setResult(ocrResult);
-      setOcrCount(prev => {
+      if (!isPro) setOcrCount(prev => {
         const next = Math.min(OCR_FREE_LIMIT, prev + 1);
         try {
           sessionStorage.setItem(OCR_FREE_SESSION_KEY, String(next));
