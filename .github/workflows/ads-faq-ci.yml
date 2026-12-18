@@ -1,0 +1,34 @@
+name: Advertising removal and FAQ QA (no deploy)
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'public/**'
+      - 'src/**'
+      - 'wrangler.toml'
+      - 'package*.json'
+      - 'scripts/check-ads-faq.mjs'
+      - '.github/workflows/ads-faq-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Check Monetag removal and category-specific FAQ
+        run: npm run test:ads-faq
+      - name: Verify i18n catalogs and references
+        run: npm run test:i18n
+      - name: TypeScript and production build
+        run: npm run build
