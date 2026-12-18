@@ -209,7 +209,7 @@ const SeoToolPage: React.FC = () => {
         toolId={slug || ''} title={isSpanish ? tool.h1Es : tool.title}
         description={desc} seoTitle={metaTitle} seoDescription={desc}
         accept={tool.accept} multiple={tool.multiple} maxFiles={tool.maxFiles}
-        onConvert={handleConvert} outputFormat={tool.outputFormat} keywords={keywords} faqItems={faqs}
+        onConvert={handleConvert} outputFormat={tool.outputFormat} keywords={keywords} faqItems={faqs} faqSchema={false}
       />
       <section className="py-12">
         <h2 className="text-2xl font-bold text-center mb-8">
