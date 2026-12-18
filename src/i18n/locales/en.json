@@ -828,7 +828,14 @@
         "question": "What are the limitations of embedded fonts?",
         "answer": "Some subset fonts only support glyphs already present in the document."
       }
-    ]
+    ],
+    "webp-to-jpg": [{"question":"Does WebP to JPG preserve transparency?","answer":"No. JPG does not support transparency and uses lossy compression."},{"question":"Why convert WebP to JPG?","answer":"For compatibility with apps and devices that require JPG."}],
+    "heic-to-jpg": [{"question":"Does HEIC to JPG reduce quality?","answer":"JPG uses lossy compression; the result may lose some detail from the original HEIC image."},{"question":"Do I need to install software to convert HEIC?","answer":"No. Conversion takes place in your browser; review the output for unusual source files."}],
+    "compress-pdf": [{"question":"Does PDF compression always retain the same quality?","answer":"A specific size reduction or identical quality is not guaranteed for every document; review the result."},{"question":"Can scanned PDFs be compressed too?","answer":"It depends on how images are stored and the structure of the original PDF."}],
+    "png-to-pdf": [{"question":"Does PDF preserve PNG transparency?","answer":"PDF can display transparent images, but check how they appear in your intended PDF viewer."},{"question":"Will text inside the PNG become editable?","answer":"No. An image embedded in a PDF is not automatically converted to editable text."}],
+    "html-to-pdf": [{"question":"Does HTML to PDF preserve all styling exactly?","answer":"Not necessarily. Complex layouts may render differently; check tables, images and page breaks."},{"question":"Can I convert a website just by entering its URL?","answer":"This tool is designed for HTML files; it does not promise to fetch sites by URL."}],
+    "mp4-to-mp3": [{"question":"What is extracted from an MP4 file?","answer":"The available audio track is decoded and encoded as MP3; the output contains no video."},{"question":"Is MP4 to MP3 extraction lossless?","answer":"No. MP3 uses lossy compression and may reduce fidelity compared with the source audio."}],
+    "ocr-image-to-text": [{"question":"Does OCR guarantee error-free text?","answer":"No. Accuracy depends on image resolution, fonts and the selected recognition language."},{"question":"What is the free OCR limit?","answer":"The main OCR tool allows 2 scans per Free page visit; PRO removes that counter. Images may be up to 10 MB."}]
   },
   "faq": {
     "title": "Frequently Asked Questions",
