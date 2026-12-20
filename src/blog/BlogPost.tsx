@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
+import { splitBlogMarkdown } from './splitBlogMarkdown';
 import { getPostBySlug, getPublishedPosts } from "@/blog/posts";
 import { Button } from "@/components/ui/button";
 import { SEO } from '@/components/ui-custom/SEO';
@@ -106,21 +107,39 @@ export default function BlogPost() {
       )}
 
       <div className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-bold prose-a:text-primary prose-img:rounded-lg prose-blockquote:border-l-primary prose-blockquote:bg-muted/50 prose-blockquote:py-2 prose-blockquote:px-4 prose-code:bg-muted prose-code:px-1.5 prose-code:rounded">
-        <ReactMarkdown
-          components={{
-            a: ({ href, children }) => {
-              const isInternal = href && (href.startsWith('/') || href.startsWith('#'));
-              return isInternal
-                ? <Link to={href} className="text-primary font-medium hover:underline">{children}</Link>
-                : <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">{children}</a>;
-            },
-            img: ({ src, alt }) => (
-              <img src={src} alt={alt || ''} className="rounded-lg w-full object-cover max-h-96" loading="lazy" />
-            ),
-          }}
-        >
-          {content.content}
-        </ReactMarkdown>
+        {splitBlogMarkdown(content.content).map((part, index) => (
+          part.kind === 'table' ? (
+            <div key={index} className="my-6 overflow-x-auto rounded-lg border border-[var(--color-border)]">
+              <table className="w-full min-w-[400px] border-collapse text-sm">
+                <thead className="bg-[var(--color-bg)]">
+                  <tr>{part.headers.map((cell, i) => <th key={i} scope="col" className="border-b border-[var(--color-border)] px-4 py-3 text-left font-semibold">{cell}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {part.rows.map((row, i) => (
+                    <tr key={i} className="border-b border-[var(--color-border)] last:border-b-0">
+                      {row.map((cell, j) => <td key={j} className="px-4 py-3 align-top">{cell}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ReactMarkdown
+              key={index}
+              components={{
+                a: ({ href, children }) => {
+                  const isInternal = href && (href.startsWith('/') || href.startsWith('#'));
+                  return isInternal
+                    ? <Link to={href} className="text-primary font-medium hover:underline">{children}</Link>
+                    : <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">{children}</a>;
+                },
+                img: ({ src, alt }) => (
+                  <img src={src} alt={alt || ''} className="rounded-lg w-full object-cover max-h-96" loading="lazy" />
+                ),
+              }}
+            >{part.text}</ReactMarkdown>
+          )
+        ))}
       </div>
 
       <div className="mt-12 p-4 bg-muted/50 rounded-lg border text-sm text-muted-foreground">
