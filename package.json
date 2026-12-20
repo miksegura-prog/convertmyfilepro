@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test:i18n": "node scripts/check-i18n.mjs",
     "test:ads-faq": "node scripts/check-ads-faq.mjs",
+    "test:blog": "node scripts/check-blog-content.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2024-11-01",
