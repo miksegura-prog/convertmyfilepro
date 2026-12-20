@@ -18,6 +18,7 @@ Los diez artículos existentes tenían una media de ~106 palabras en español, p
 
 - [x] Reescritos los 10 artículos en español e inglés (20 versiones), conservando las URLs, las ilustraciones y las fechas originales de publicación.
 - [x] Fecha real de última edición: 20/12/2026, visible al lector y en BlogPosting JSON-LD.
+- [x] Sitemap actualizado para incluir las 10 URLs de artículos, en vez de solo tres.
 - [x] Tiempos de lectura recalculados a partir del contenido.
 - [x] Instrucciones y ejemplos adecuados a cada herramienta, límites reales, problemas habituales, advertencias y enlaces internos a páginas que existen.
 - [x] Tablas comparativas convertidas en HTML semántico adaptable a pantallas pequeñas (el renderizador original no incorporaba soporte para tablas GFM).
