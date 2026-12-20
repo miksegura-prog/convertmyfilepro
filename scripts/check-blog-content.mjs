@@ -50,6 +50,13 @@ for (const name of files) {
   }
 }
 
+const sitemap = readFileSync(join(root, 'public/sitemap.xml'), 'utf8');
+for (const filename of files) {
+  const slug = filename.replace(/-guide\.ts$/, '');
+  if (!sitemap.includes('/blog/' + slug + '</loc>')) {
+    errors.push(filename + ': published blog URL is missing from sitemap.xml');
+  }
+}
 if (files.length !== 10) errors.push('Expected 10 guides; found ' + files.length);
 const renderer = readFileSync(join(root, 'src/blog/BlogPost.tsx'), 'utf8');
 if (!renderer.includes('splitBlogMarkdown(content.content)')) errors.push('Missing responsive Markdown table rendering');
