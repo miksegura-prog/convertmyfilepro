@@ -40,7 +40,7 @@ for (const name of files) {
     }
     const expectedMinutes = Math.max(2, Math.ceil(count / 180));
     if (readingTimes[i] !== expectedMinutes + ' min') errors.push(name + ' ' + lang + ': incorrect reading time');
-    if (!/\b##\s/.test(article)) errors.push(name + ' ' + lang + ': no guide sections');
+    if (!/^##\s/m.test(article)) errors.push(name + ' ' + lang + ': no guide sections');
     if (article.includes('**No.** Todo el procesamiento') || article.includes('**No.** All processing')) {
       errors.push(name + ' ' + lang + ': inverted safety answer still present');
     }
