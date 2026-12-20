@@ -975,6 +975,8 @@
     }
   },
   "blog": {
+    "updatedDate": "Actualizado",
+    "watchVideo": "Ver tutorial en YouTube",
     "title": "Blog",
     "subtitle": "Guías, tutoriales y consejos para sacar el máximo provecho a nuestras herramientas.",
     "article": "artículo",

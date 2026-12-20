@@ -1,10 +1,12 @@
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
+import { splitBlogMarkdown } from './splitBlogMarkdown';
 import { getPostBySlug, getPublishedPosts } from "@/blog/posts";
 import { Button } from "@/components/ui/button";
 import { SEO } from '@/components/ui-custom/SEO';
-import { ArrowLeft, Clock, Calendar, User, Tag } from 'lucide-react';
+import { ArrowLeft, Clock, Calendar, User, Tag, Youtube } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 
 export default function BlogPost() {
   const { slug } = useParams();
@@ -28,6 +30,20 @@ export default function BlogPost() {
   const altContent = lang === 'es' ? post.en : post.es;
   const publishedPosts = getPublishedPosts();
   const isPublished = publishedPosts.some(p => p.slug === post.slug);
+  const validVideoId = post.youtubeVideoId && /^[a-zA-Z0-9_-]{11}$/.test(post.youtubeVideoId) ? post.youtubeVideoId : null;
+  const blogSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: content.title,
+    description: content.description,
+    inLanguage: lang,
+    datePublished: post.publishDate,
+    dateModified: post.updatedDate || post.publishDate,
+    mainEntityOfPage: `https://convertmyfilepro.com/blog/${post.slug}`,
+    image: `https://convertmyfilepro.com${post.image}`,
+    author: { '@type': 'Organization', name: post.author },
+    publisher: { '@type': 'Organization', name: 'ConvertMyFilePro' }
+  };
 
   if (!isPublished) {
     return (
@@ -47,6 +63,9 @@ export default function BlogPost() {
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
       <SEO title={content.title} description={content.description} canonical={`https://convertmyfilepro.com/blog/${post.slug}`} />
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(blogSchema)}</script>
+      </Helmet>
       <Link to="/blog" className="inline-flex items-center text-primary hover:underline mb-6 text-sm">
         <ArrowLeft className="mr-1 h-4 w-4" /> {t('blog.backToBlog')}
       </Link>
@@ -61,6 +80,9 @@ export default function BlogPost() {
 
       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-8">
         <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> {new Date(post.publishDate).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+        {post.updatedDate && post.updatedDate !== post.publishDate && (
+          <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> {t('blog.updatedDate')}: {new Date(post.updatedDate + 'T12:00:00').toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+        )}
         <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {content.readTime}</span>
         <span className="flex items-center gap-1"><User className="h-4 w-4" /> {post.author}</span>
         <span className="inline-block bg-primary/10 text-primary text-xs font-medium px-2.5 py-0.5 rounded-full">{content.category}</span>
@@ -76,22 +98,48 @@ export default function BlogPost() {
         </div>
       )}
 
+      {validVideoId && (
+        <div className="mb-8 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+          <a href={`https://www.youtube.com/watch?v=${validVideoId}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
+            <Youtube className="h-5 w-5" /> {t('blog.watchVideo')}
+          </a>
+        </div>
+      )}
+
       <div className="prose prose-lg max-w-none dark:prose-invert prose-headings:font-bold prose-a:text-primary prose-img:rounded-lg prose-blockquote:border-l-primary prose-blockquote:bg-muted/50 prose-blockquote:py-2 prose-blockquote:px-4 prose-code:bg-muted prose-code:px-1.5 prose-code:rounded">
-        <ReactMarkdown
-          components={{
-            a: ({ href, children }) => {
-              const isInternal = href && (href.startsWith('/') || href.startsWith('#'));
-              return isInternal
-                ? <Link to={href} className="text-primary font-medium hover:underline">{children}</Link>
-                : <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">{children}</a>;
-            },
-            img: ({ src, alt }) => (
-              <img src={src} alt={alt || ''} className="rounded-lg w-full object-cover max-h-96" loading="lazy" />
-            ),
-          }}
-        >
-          {content.content}
-        </ReactMarkdown>
+        {splitBlogMarkdown(content.content).map((part, index) => (
+          part.kind === 'table' ? (
+            <div key={index} className="my-6 overflow-x-auto rounded-lg border border-[var(--color-border)]">
+              <table className="w-full min-w-[400px] border-collapse text-sm">
+                <thead className="bg-[var(--color-bg)]">
+                  <tr>{part.headers.map((cell, i) => <th key={i} scope="col" className="border-b border-[var(--color-border)] px-4 py-3 text-left font-semibold">{cell}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {part.rows.map((row, i) => (
+                    <tr key={i} className="border-b border-[var(--color-border)] last:border-b-0">
+                      {row.map((cell, j) => <td key={j} className="px-4 py-3 align-top">{cell}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ReactMarkdown
+              key={index}
+              components={{
+                a: ({ href, children }) => {
+                  const isInternal = href && (href.startsWith('/') || href.startsWith('#'));
+                  return isInternal
+                    ? <Link to={href} className="text-primary font-medium hover:underline">{children}</Link>
+                    : <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">{children}</a>;
+                },
+                img: ({ src, alt }) => (
+                  <img src={src} alt={alt || ''} className="rounded-lg w-full object-cover max-h-96" loading="lazy" />
+                ),
+              }}
+            >{part.text}</ReactMarkdown>
+          )
+        ))}
       </div>
 
       <div className="mt-12 p-4 bg-muted/50 rounded-lg border text-sm text-muted-foreground">

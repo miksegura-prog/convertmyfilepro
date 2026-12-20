@@ -975,6 +975,8 @@
     }
   },
   "blog": {
+    "updatedDate": "Updated",
+    "watchVideo": "Watch tutorial on YouTube",
     "title": "Blog",
     "subtitle": "Guides, tutorials and tips to get the most out of our file conversion tools.",
     "article": "article",
