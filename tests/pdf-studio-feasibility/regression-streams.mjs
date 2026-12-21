@@ -86,3 +86,22 @@ assert.equal(await textStream(positionedPdf,1),await textStream(editedPositioned
 const tooLong=await editPdf(positionedPdf,[{page:0,find:'BDEC',replace:'ABCDEFGHIJK'}]);
 assert.equal(tooLong.applied[0].count,0,'must not overwrite the unselected suffix');
 console.log('PASS: positioned CID replacement, spacing/kerning, unchanged suffix and other page, overlap rejected.');
+
+// Mixed bfrange entries. The destination values inside the array must never
+// be reinterpreted as source ranges; some deliberately overlap source CIDs.
+const rangeCmap = ctx.register(ctx.flateStream(`begincmap\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n3 beginbfrange\n<0000> <0000> <0000>\n<0041> <0046> [<0042> <0043> <0058> <0044> <002D> <0046>]\n<0050> <0052> <0061>\nendbfrange\nendcmap`));
+const rangeFont = ctx.register(ctx.obj({Type:'Font',Subtype:'Type0',BaseFont:'ArialMT',Encoding:'Identity-H',DescendantFonts:[descendant],ToUnicode:rangeCmap}));
+page.node.Resources().lookup(N('Font')).set(N('Range'),rangeFont);
+const ranged = stream('BT /Range 12 Tf 10 300 Td <004100420043004400450046> Tj ET');
+page.node.set(N('Contents'),ctx.register(ctx.obj([a,b,c,ranged])));
+const rangePdf=await doc.save({useObjectStreams:false});
+const rangeEdit=await editPdf(rangePdf,[{page:0,find:'BCXD-F',replace:'abc'}]);
+assert.equal(rangeEdit.applied[0].count,1);
+assert.equal(rangeEdit.applied[0].fontFallback,undefined,'scalar destination range should provide native glyphs');
+const rangeContent=await textStream(rangeEdit.bytes,0);
+assert.match(rangeContent,/<005000510052>/);
+assert.doesNotMatch(rangeContent,/<004100420043004400450046>/);
+assert.equal(await textStream(rangePdf,1),await textStream(rangeEdit.bytes,1));
+const phantom=await editPdf(rangePdf,[{page:0,find:'BXYD-F',replace:'abc'}]);
+assert.equal(phantom.applied[0].count,0,'must not match bogus mappings from the array');
+console.log('PASS: mixed bfrange syntax, exact array mappings, native scalar mapping and no false match.');
