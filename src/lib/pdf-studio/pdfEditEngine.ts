@@ -373,6 +373,7 @@ interface FontEncoder {
   decode: (bytes: Uint8Array) => string;
   encode: (str: string) => Uint8Array;
   widthUnits1000: (str: string) => number;
+  widthCode1000?: (bytes: Uint8Array) => number;
   width: (str: string, size: number) => number;
 }
 
@@ -442,6 +443,7 @@ function buildCidEncoderFromTables(fdict: any, dfd: any, ctx: any, base: string)
   return {
     custom: true,
     identityHorizontal: /(?:^|\/)Identity-H$/.test(encNm),
+    widthCode1000: (bytes) => glyphWidth(codeWidth === 2 ? (bytes[0] << 8) | bytes[1] : bytes[0]),
     codeWidth,
     base,
     encName: `ToUnicode(${codeWidth}B)`,
@@ -952,6 +954,111 @@ function replaceCrossFont(content: string, m: CrossFontMatch, encoders: Record<s
     `[ ${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj)} ] TJ`].filter(Boolean).join('\n')};
 }
 
+interface PositionedGlyph { bytes: Uint8Array; text: string; width: number; x: number; }
+interface PositionedShow {
+  start: number; end: number; font: string; size: number; wordSpacing: number;
+  family: StandardFonts; items: (PositionedGlyph | number)[]; glyphs: PositionedGlyph[];
+}
+
+// Fallback for producers which alternate Tf, Tw, horizontal Td and TJ inside
+// one visual line. We do NOT collapse or delete the positioning operators.
+// Each selected glyph is removed from its show operator; a numeric TJ advance
+// preserves its original position. New text is inserted only at the first glyph.
+function positionedMatches(content: string, encoders: Record<string, FontEncoder>, find: string): {show: PositionedShow; glyph: PositionedGlyph}[][] {
+  const tokens = tokenizeContent(content);
+  const groups: PositionedShow[][] = [];
+  let group: PositionedShow[] = [];
+  const flush = () => { if (group.length) groups.push(group); group = []; };
+  let inText = false, font = '', size = 0, x = 0, lineX = 0;
+  let wordSpacing = 0, charSpacing = 0, scale = 100;
+  const stack: {font:string;size:number;wordSpacing:number;charSpacing:number;scale:number}[] = [];
+  for (let i=0; i<tokens.length; i++) {
+    const t = tokens[i]; if (t.t !== 'op') continue;
+    const op = t.value;
+    if (op === 'q') { flush(); stack.push({font,size,wordSpacing,charSpacing,scale}); continue; }
+    if (op === 'Q') { flush(); const prev = stack.pop(); if (prev) ({font,size,wordSpacing,charSpacing,scale}=prev); continue; }
+    if (op === 'BT') { flush(); inText=true; x=lineX=0; continue; }
+    if (op === 'ET') { flush(); inText=false; continue; }
+    if (!inText) continue;
+    const arg = tokens[i-1];
+    if (op === 'Tf') { font=tokens[i-2]?.value ?? ''; size=arg?.v ?? 0; continue; }
+    if (op === 'Tw') { wordSpacing=arg?.v ?? 0; continue; }
+    if (op === 'Tc') { flush(); charSpacing=arg?.v ?? 0; continue; }
+    if (op === 'Tz') { flush(); scale=arg?.v ?? 100; continue; }
+    if (op === 'Tm') { flush(); x=lineX=tokens[i-2]?.v ?? 0; continue; }
+    if (op === 'Td' || op === 'TD') {
+      if (op === 'TD' || Math.abs(arg?.v ?? 0)>1e-6) flush();
+      lineX+=tokens[i-2]?.v ?? 0; x=lineX; continue;
+    }
+    if (op === 'T*') {flush(); x=lineX; continue;}
+    if (op !== 'Tj' && op !== 'TJ') {flush(); continue;}
+    const enc=encoders[font];
+    const family=enc?.identityHorizontal && enc.codeWidth===2 && enc.widthCode1000 ? compatibleStandardFont(enc.base) : null;
+    if (!family || !enc || !enc.widthCode1000 || size<=0 || charSpacing!==0 || scale!==100 || !arg) {flush(); continue;}
+    const raw = op === 'TJ' ? (arg.t==='arr' ? arg.items ?? [] : []) : (arg.bytes ? [arg] : []);
+    const items: (PositionedGlyph|number)[] = [], glyphs: PositionedGlyph[] = [];
+    let valid=raw.length>0;
+    for (const item of raw) {
+      if (item.t==='num' && typeof item.v==='number') {items.push(item.v); x-=item.v * size / 1000; continue;}
+      if (!item.bytes || item.bytes.length % 2) {valid=false; break;}
+      for (let off=0;off<item.bytes.length;off+=2) {
+        const bytes=item.bytes.slice(off,off+2), text=enc.decode(bytes), width=enc.widthCode1000(bytes);
+        if (text.length!==1 || text==='\uFFFD' || !Number.isFinite(width) || width<0) {valid=false; break;}
+        const g={bytes,text,width,x}; items.push(g); glyphs.push(g); x+=width * size/1000;
+      }
+      if (!valid) break;
+    }
+    if (!valid || !glyphs.length) {flush(); continue;}
+    const prev=group[group.length-1], last=prev?.glyphs[prev.glyphs.length-1];
+    // The positions must be adjacent; do not infer missing spaces or join
+    // separate cells. A small tolerance permits PDF rounding and kerning.
+    if (prev && (!last || prev.family!==family || prev.size!==size ||
+      Math.abs(glyphs[0].x-(last.x+last.width*size/1000))>Math.max(0.65,size*0.12))) flush();
+    group.push({start:arg.start,end:t.end,font,size,wordSpacing,family,items,glyphs});
+  }
+  flush();
+  const matches: {show: PositionedShow; glyph: PositionedGlyph}[][]=[];
+  for (const shows of groups) {
+    const chars=shows.flatMap(show=>show.glyphs.map(glyph=>({show,glyph})));
+    for (const start of indexAll(chars.map(c=>c.glyph.text).join(''),find)) {
+      const m=chars.slice(start,start+find.length);
+      if (m.length && m[0].show!==m[m.length-1].show) matches.push(m);
+    }
+  }
+  return matches;
+}
+
+function replacePositioned(content: string, match: {show:PositionedShow;glyph:PositionedGlyph}[], edit:PdfEdit, doc:PDFDocument, page:any): {content:string; start:number; advance:number; originalAdvance:number} {
+  const first=match[0], last=match[match.length-1];
+  const font=doc.embedStandardFont(first.show.family);
+  const encoded=font.encodeText(edit.replace).toString();
+  const units=Array.from(edit.replace).reduce((sum,ch)=>sum+font.widthOfTextAtSize(ch,1000),0);
+  const advance=units*first.show.size/1000;
+  const originalAdvance=last.glyph.x+last.glyph.width*last.show.size/1000-first.glyph.x;
+  // Unselected suffix must stay at its original position. Refuse an overlap.
+  if (last.show.glyphs.indexOf(last.glyph)<last.show.glyphs.length-1 && advance>originalAdvance+0.1) throw new Error('El reemplazo invade texto adyacente; selecciona una frase más amplia o usa un texto más corto');
+  const name=registerReplacementFont(page,font);
+  const selected=new Set(match.map(m=>m.glyph));
+  const shows=[...new Set(match.map(m=>m.show))];
+  let out=content;
+  for (const show of shows.reverse()) {
+    const pieces:string[]=[], arr:string[]=[];
+    const flush=()=>{if(arr.length){pieces.push(`[ ${arr.join(' ')} ] TJ`);arr.length=0;}};
+    for (const item of show.items) {
+      if (typeof item==='number') {arr.push(String(item));continue;}
+      if (!selected.has(item)) {arr.push(`<${bytesToHex(item.bytes)}>`);continue;}
+      if (item===first.glyph) {
+        flush();
+        pieces.push(`${name} ${show.size} Tf 0 Tw ${encoded} Tj /${show.font} ${show.size} Tf ${show.wordSpacing} Tw`);
+        arr.push(fmtNum(units-item.width));
+      } else arr.push(fmtNum(-item.width));
+    }
+    flush();
+    out=out.slice(0,show.start)+pieces.join('\n')+out.slice(show.end);
+  }
+  return {content:out,start:first.glyph.x,advance,originalAdvance};
+}
+
 function applyEditOnce(
   content: string,
   edit: PdfEdit,
@@ -1033,6 +1140,22 @@ function applyEditOnce(
       }
     }
   }
+  // Only after the existing native and adjacent-subset matchers fail. Do
+  // not silently choose another occurrence when the normal search found one.
+  if (!occState.found && !occState.rewrote && doc && page) {
+    const matches=positionedMatches(content,encoders,edit.find);
+    occState.found=matches.length;
+    if (matches[occState.target]) {
+      try {
+        const r=replacePositioned(content,matches[occState.target],edit,doc,page);
+        out=r.content; occState.rewrote=true; occState.fontFallback=true;
+        if (pageWidth && pageWidth>0) {
+          occState.overflow=computeRunOverflow({startAbs:r.start,endOff:r.originalAdvance},r.advance,lineRightMax,pageWidth,rightMargin);
+          if (occState.overflow) occState.warning='el reemplazo podría superar el ancho disponible';
+        }
+      } catch(err) {occState.error=String((err as Error)?.message||err);occState.rewrote=true;}
+    }
+  }
   return { content: out, changed: out !== content };
 }
 
@@ -1041,7 +1164,7 @@ function applyEditOnce(
 // t�picos coincide con la coordenada X real de la p�gina, as� que compararlo con el
 // ancho de p�gina es una heur�stica v�lida para avisar al usuario en la Beta.
 function computeRunOverflow(
-  run: TextRun,
+  run: Pick<TextRun, 'startAbs' | 'endOff'>,
   newAdv: number,
   lineRightMax: number,
   pageWidth: number,
