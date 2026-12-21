@@ -6,7 +6,7 @@
 // `[ nuevo ajuste ] TJ`, conservando la posición del resto de la línea mediante la
 // compensación de ancho. No usa rectángulos blancos ni superposiciones.
 import {
-  PDFDocument, PDFName, PDFArray, PDFRawStream, PDFNumber,
+  PDFDocument, PDFName, PDFArray, PDFRawStream,
   StandardFonts, decodePDFRawStream, rgb,
 } from 'pdf-lib';
 import * as fontkitNs from '@pdf-lib/fontkit';
@@ -272,28 +272,31 @@ function streamBytes(stream: any): Uint8Array {
   throw new Error('Tipo de stream no soportado: ' + (stream && stream.constructor && stream.constructor.name));
 }
 
-function contentRefs(page: any) {
-  const node = page.node;
-  const v = node.get(PDFName.of('Contents'));
-  if (!v) return [];
-  if (v instanceof PDFArray) return v.asArray();
-  return [v];
+// /Contents puede ser un stream o un array (incluso indirecto). Los streams
+// de un array se interpretan como una sola secuencia: BT, Tf, matrices y
+// estado gráfico pueden empezar en un elemento y continuar en otro.
+function pageContent(page: any): string {
+  const ctx = page.node.context;
+  const value = page.node.get(PDFName.of('Contents'));
+  if (!value) return '';
+  const resolved = ctx.lookup(value);
+  const refs = resolved instanceof PDFArray ? resolved.asArray() : [value];
+  return refs.map((ref: any) => latin1Decode(streamBytes(ctx.lookup(ref)))).join('\n');
 }
 
-function writeBack(ctx: any, ref: any, stream: any, content: string) {
-  const bytes = latin1Encode(content);
-  const dict = stream.dict;
-  dict.set(PDFName.of('Length'), PDFNumber.of(bytes.length));
-  dict.delete(PDFName.of('Filter'));
-  ctx.assign(ref, PDFRawStream.of(dict, bytes));
+function writePageContent(page: any, content: string) {
+  const ctx = page.node.context;
+  // Un nuevo stream por página evita modificar un stream compartido por otra página.
+  const ref = ctx.register(ctx.flateStream(latin1Encode(content)));
+  page.node.set(PDFName.of('Contents'), ref);
 }
 
 /* ---------------- fuentes: nombres y tablas ---------------- */
 const STANDARD_KEY: Record<string, string> = {
   'Helvetica': 'Helvetica', 'Helvetica-Bold': 'HelveticaBold',
   'Helvetica-Oblique': 'HelveticaOblique', 'Helvetica-BoldOblique': 'HelveticaBoldOblique',
-  'Times-Roman': 'TimesRoman', 'Times-Bold': 'TimesBold', 'Times-Italic': 'TimesItalic',
-  'Times-BoldItalic': 'TimesBoldItalic', 'Courier': 'Courier', 'Courier-Bold': 'CourierBold',
+  'Times-Roman': 'TimesRoman', 'Times-Bold': 'TimesRomanBold', 'Times-Italic': 'TimesRomanItalic',
+  'Times-BoldItalic': 'TimesRomanBoldItalic', 'Courier': 'Courier', 'Courier-Bold': 'CourierBold',
   'Courier-Oblique': 'CourierOblique', 'Courier-BoldOblique': 'CourierBoldOblique',
   'Symbol': 'Symbol', 'ZapfDingbats': 'ZapfDingbats',
 };
@@ -363,6 +366,7 @@ function parseSimpleWidths(fdict: any, ctx: any): Map<number, number> {
 
 interface FontEncoder {
   custom: boolean;
+  identityHorizontal?: boolean;
   codeWidth: number;
   base: string;
   encName: string;
@@ -437,6 +441,7 @@ function buildCidEncoderFromTables(fdict: any, dfd: any, ctx: any, base: string)
   };
   return {
     custom: true,
+    identityHorizontal: /(?:^|\/)Identity-H$/.test(encNm),
     codeWidth,
     base,
     encName: `ToUnicode(${codeWidth}B)`,
@@ -538,6 +543,10 @@ function buildSimpleEncoder(fdict: any, ctx: any, base: string, stdFont: any, fk
         const g = bw === 1 ? bytes[i] : ((bytes[i] << 8) | bytes[i + 1]);
         let w = widthsByCode.get(g) ?? 0;
         if (!w || !isFinite(w)) w = fkGlyphW(g) ?? 0;
+        if (!w && stdFont) {
+          try { w = stdFont.widthOfTextAtSize(decodeFn(bytes.slice(i, i + bw)), 1000); }
+          catch { /* carácter no soportado por la fuente de medición */ }
+        }
         if (!w) w = 500;
         units += w;
       }
@@ -636,6 +645,7 @@ interface TextRun {
   startAbs: number;
   endOff: number;
   text: string;
+  simpleSpacing: boolean;
 }
 
 function buildRuns(content: string, encoders: Record<string, FontEncoder>): TextRun[] {
@@ -646,6 +656,9 @@ function buildRuns(content: string, encoders: Record<string, FontEncoder>): Text
   let size = 12;
   let inText = false;
   let posX = 0;
+  let lineX = 0;
+  let wordSpacing = 0, charSpacing = 0, horizontalScale = 100;
+  const graphicsStack: number[][] = [];
 
   const closeRun = () => {
     if (cur && cur.pieces.length) {
@@ -682,7 +695,9 @@ function buildRuns(content: string, encoders: Record<string, FontEncoder>): Text
     const tk = tokens[idx];
     if (tk.t !== 'op') continue;
     const op = tk.value as string;
-    if (op === 'BT') { closeRun(); inText = true; }
+    if (op === 'q') { graphicsStack.push([wordSpacing, charSpacing, horizontalScale]); }
+    else if (op === 'Q') { const saved = graphicsStack.pop(); if (saved) [wordSpacing, charSpacing, horizontalScale] = saved; }
+    else if (op === 'BT') { closeRun(); inText = true; posX = lineX = 0; }
     else if (op === 'ET') { closeRun(); inText = false; }
     else if (inText) {
       if (op === 'Tf') {
@@ -695,36 +710,41 @@ function buildRuns(content: string, encoders: Record<string, FontEncoder>): Text
       } else if (op === 'Td' || op === 'TD') {
         const tx = tokens[idx - 2] && tokens[idx - 2].t === 'num' ? (tokens[idx - 2].v as number) : 0;
         const ty = tokens[idx - 1] && tokens[idx - 1].t === 'num' ? (tokens[idx - 1].v as number) : 0;
-        if (op === 'TD' || Math.abs(ty) > 1e-6) { closeRun(); posX += tx; continue; }
+        if (op === 'TD' || Math.abs(ty) > 1e-6) { closeRun(); lineX += tx; posX = lineX; continue; }
+        lineX += tx;
         if (cur) {
-          const adv = posX - cur.startAbs;
-          const gap = tx - adv;
+          const gap = lineX - posX;
           const em = size || 12;
           if (Math.abs(gap) <= 0.4 * em) {
-            posX += tx;
+            posX = lineX;
           } else if (gap < 1.4 * em && gap > -0.25 * em) {
             cur.text += ' ';
-            posX += tx;
+            posX = lineX;
           } else {
             closeRun();
-            posX += tx;
+            posX = lineX;
           }
         } else {
-          posX += tx;
+          posX = lineX;
         }
       } else if (op === 'T*' || op === 'Tm' || op === 'Tc' || op === 'Tw' || op === 'Tz' || op === 'Ts' || op === 'TL') {
         closeRun();
+        if (op === 'Tm') posX = lineX = tokens[idx - 2]?.v ?? 0;
+        else if (op === 'T*') posX = lineX;
+        else if (op === 'Tw') wordSpacing = tokens[idx - 1]?.v ?? 0;
+        else if (op === 'Tc') charSpacing = tokens[idx - 1]?.v ?? 0;
+        else if (op === 'Tz') horizontalScale = tokens[idx - 1]?.v ?? 100;
       } else if (op === 'Tj') {
         const prev = tokens[idx - 1];
         if (prev && (prev.t === 'str' || prev.t === 'hex')) {
-          if (!cur) cur = { font, size, pieces: [], revStart: prev.start, revEnd: -1, startAbs: posX, endOff: 0, text: '' };
+          if (!cur) cur = { font, size, pieces: [], revStart: prev.start, revEnd: -1, startAbs: posX, endOff: 0, text: '', simpleSpacing: wordSpacing === 0 && charSpacing === 0 && horizontalScale === 100 };
           addPiece(prev.bytes as Uint8Array, prev.t === 'hex', font, size);
           cur.revEnd = tk.end;
         }
       } else if (op === 'TJ') {
         const prev = tokens[idx - 1];
         if (prev && prev.t === 'arr') {
-          if (!cur) cur = { font, size, pieces: [], revStart: prev.start, revEnd: -1, startAbs: posX, endOff: 0, text: '' };
+          if (!cur) cur = { font, size, pieces: [], revStart: prev.start, revEnd: -1, startAbs: posX, endOff: 0, text: '', simpleSpacing: wordSpacing === 0 && charSpacing === 0 && horizontalScale === 100 };
           for (const item of prev.items ?? []) {
             if (item.t === 'num') { posX += -((item.v as number) / 1000) * size; continue; }
             if (item.t === 'str' || item.t === 'hex') addPiece(item.bytes as Uint8Array, item.t === 'hex', font, size);
@@ -762,6 +782,7 @@ export interface EditResult {
   find: string;
   replace: string;
   count: number;
+  fontFallback?: boolean; // la sustitución usa una fuente estándar compatible
   found: number; // apariciones detectadas de `find` en la página
   error: string | null;
   warning: string | null; // aviso de desbordamiento (si lo hubo)
@@ -773,6 +794,7 @@ interface OccState {
   seen: number;
   found: number;
   rewrote: boolean;
+  fontFallback?: boolean;
   error: string | null;
   warning: string | null;
   overflow: OverflowInfo | null;
@@ -791,6 +813,64 @@ function indexAll(text: string, find: string): number[] {
   return out;
 }
 
+// Fallback limitado a una mostración Tj horizontal, sin espaciado especial.
+// Conserva los bytes originales de prefijo/sufijo y cambia solo los glifos
+// seleccionados. No tapa el texto y no altera la fuente de las otras palabras.
+function compatibleStandardFont(base: string): StandardFonts | null {
+  const bold = /bold/i.test(base), italic = /italic|oblique/i.test(base);
+  if (/arial|helvetica|liberationsans/i.test(base)) return bold
+    ? (italic ? StandardFonts.HelveticaBoldOblique : StandardFonts.HelveticaBold)
+    : (italic ? StandardFonts.HelveticaOblique : StandardFonts.Helvetica);
+  if (/times|liberationserif/i.test(base)) return bold
+    ? (italic ? StandardFonts.TimesRomanBoldItalic : StandardFonts.TimesRomanBold)
+    : (italic ? StandardFonts.TimesRomanItalic : StandardFonts.TimesRoman);
+  if (/courier|liberationmono/i.test(base)) return bold
+    ? (italic ? StandardFonts.CourierBoldOblique : StandardFonts.CourierBold)
+    : (italic ? StandardFonts.CourierOblique : StandardFonts.Courier);
+  return null;
+}
+
+function registerReplacementFont(page: any, font: any): string {
+  const ctx = page.node.context;
+  // Clonar recursos y fuentes: pueden ser heredados o compartidos por otras páginas.
+  const original = page.node.Resources();
+  const resources = original ? original.clone(ctx) : ctx.obj({});
+  const existing = resources.get(PDFName.of('Font'));
+  const fonts = existing ? ctx.lookup(existing).clone(ctx) : ctx.obj({});
+  const key = fonts.uniqueKey('PdfStudioReplacement');
+  fonts.set(key, font.ref);
+  resources.set(PDFName.of('Font'), fonts);
+  page.node.set(PDFName.of('Resources'), resources);
+  return key.toString();
+}
+
+function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: number,
+  edit: PdfEdit, doc: PDFDocument, page: any): { replacement: string; advance: number } | null {
+  if (!run.simpleSpacing || !run.font || !enc.identityHorizontal || enc.codeWidth !== 2) return null;
+  const tokens = tokenizeContent(content.slice(run.revStart, run.revEnd));
+  if (tokens.length !== 2 || !tokens[0].bytes || tokens[1].value !== 'Tj') return null;
+  const original = tokens[0].bytes;
+  // Solo mapeos uno-a-uno: no cortar ligaduras, caracteres compuestos o códigos ambiguos.
+  if (original.length !== run.text.length * enc.codeWidth || enc.decode(original) !== run.text) return null;
+  const before = run.text.slice(0, index), after = run.text.slice(index + edit.find.length);
+  const prefix = original.slice(0, index * enc.codeWidth), suffix = original.slice((index + edit.find.length) * enc.codeWidth);
+  if (enc.decode(prefix) !== before || enc.decode(suffix) !== after) return null;
+  const standard = compatibleStandardFont(enc.base);
+  if (!standard) return null;
+  const font = doc.embedStandardFont(standard);
+  const newText = font.encodeText(edit.replace).toString(); // rechaza glifos no representables
+  const units = enc.widthUnits1000(before + after) + Array.from(edit.replace).reduce((sum, ch) => sum + font.widthOfTextAtSize(ch, 1000), 0);
+  const advance = units * run.size / 1000;
+  const adj = (advance - run.endOff) * 1000 / run.size;
+  const name = registerReplacementFont(page, font);
+  const size = String(run.size);
+  const pieces = [prefix.length ? `<${bytesToHex(prefix)}> Tj` : '',
+    `${name} ${size} Tf ${newText} Tj`,
+    `/${run.font} ${size} Tf`,
+    `[ ${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj)} ] TJ`];
+  return { replacement: pieces.filter(Boolean).join('\n'), advance };
+}
+
 function applyEditOnce(
   content: string,
   edit: PdfEdit,
@@ -799,6 +879,8 @@ function applyEditOnce(
   _log: (s: string) => void,
   pageWidth: number | null,
   rightMargin = DEFAULT_RIGHT_MARGIN,
+  doc?: PDFDocument,
+  page?: any,
 ): { content: string; changed: boolean } {
   const runs = buildRuns(content, encoders);
   let lineRightMax = 0;
@@ -814,19 +896,30 @@ function applyEditOnce(
     if (local < 0 || local >= idxs.length) { occState.seen += idxs.length; continue; }
     const gIdx = idxs[local];
     const newText = run.text.slice(0, gIdx) + edit.replace + run.text.slice(gIdx + edit.find.length);
-    let newBytes: Uint8Array;
+    let replacement: string;
+    let newAdv: number;
     try {
-      newBytes = enc.encode(newText);
+      const newBytes = enc.encode(newText);
+      newAdv = (enc.widthUnits1000(newText) / 1000) * run.size;
+      const adj = ((newAdv - run.endOff) * 1000) / run.size;
+      const tok = enc.codeWidth === 2 ? `<${bytesToHex(newBytes)}>` : escapePdfString(newBytes);
+      replacement = `[ ${tok} ${fmtNum(adj)} ] TJ`;
     } catch (err) {
-      occState.error = String((err && (err as Error).message) || err);
-      occState.rewrote = true;
-      continue;
+      const message = String((err as Error)?.message || err);
+      let fallback: ReturnType<typeof fallbackTj> = null;
+      if (doc && page && message.includes('glifo no disponible')) {
+        try { fallback = fallbackTj(content, run, enc, gIdx, edit, doc, page); }
+        catch { /* No se puede representar con la fuente alternativa; no tocar el original. */ }
+      }
+      if (!fallback) {
+        occState.error = message;
+        occState.rewrote = true;
+        continue;
+      }
+      replacement = fallback.replacement;
+      newAdv = fallback.advance;
+      occState.fontFallback = true;
     }
-    const newW = enc.widthUnits1000(newText);
-    const newAdv = (newW / 1000) * run.size;
-    const adj = ((newAdv - run.endOff) * 1000) / run.size;
-    const tok = enc.codeWidth === 2 ? `<${bytesToHex(newBytes)}>` : escapePdfString(newBytes);
-    const replacement = `[ ${tok} ${fmtNum(adj)} ] TJ`;
     out = out.slice(0, run.revStart) + replacement + out.slice(run.revEnd);
     occState.rewrote = true;
     // Aviso de desbordamiento: solo si el reemplazo es M�S ancho que el original
@@ -842,7 +935,7 @@ function applyEditOnce(
       }
     }
   }
-  return { content: out, changed: occState.rewrote };
+  return { content: out, changed: out !== content };
 }
 
 // Estimaci�n de desbordamiento de una sustituci�n dentro de un run.
@@ -906,13 +999,14 @@ export async function editPdf(
       const encoders = encodersByPage.get(pageIdx) ?? {};
       const occState: OccState = { target: edit.occ ?? 0, seen: 0, found: 0, rewrote: false, error: null, warning: null, overflow: null };
       const pageWidth = page.getSize().width;
-      for (const ref of contentRefs(page)) {
-        const stream = page.node.context.lookup(ref);
-        if (!stream) continue;
-        let content = latin1Decode(streamBytes(stream));
-        const res = applyEditOnce(content, edit, encoders, occState, log, pageWidth);
-        if (res.changed) writeBack(page.node.context, ref, stream, res.content);
+      const content = pageContent(page);
+      const res = applyEditOnce(content, edit, encoders, occState, log, pageWidth, DEFAULT_RIGHT_MARGIN, doc, page);
+      if (res.changed && !occState.error) {
+        writePageContent(page, res.content);
+        // Los cambios posteriores pueden seleccionar texto de la nueva fuente.
+        encodersByPage.delete(pageIdx);
       }
+      entry.fontFallback = occState.fontFallback;
       entry.found = occState.found;
       entry.warning = occState.warning;
       entry.overflow = occState.overflow;
@@ -955,12 +1049,8 @@ export async function checkEditOverflow(
   const encoders = await buildPageEncoders(doc, page, scratch, scratchFonts, log);
   const pageWidth = page.getSize().width;
   const occState: OccState = { target: edit.occ ?? 0, seen: 0, found: 0, rewrote: false, error: null, warning: null, overflow: null };
-  for (const ref of contentRefs(page)) {
-    const stream = page.node.context.lookup(ref);
-    if (!stream) continue;
-    const content = latin1Decode(streamBytes(stream));
-    applyEditOnce(content, edit, encoders, occState, log, pageWidth, rightMargin);
-  }
+  const content = pageContent(page);
+  applyEditOnce(content, edit, encoders, occState, log, pageWidth, rightMargin, doc, page);
   return occState.overflow;
 }
 
