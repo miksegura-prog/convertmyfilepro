@@ -327,22 +327,33 @@ function parseToUnicode(text: string): Map<number, string> {
   }
   const bfrangeRe = /beginbfrange([\s\S]*?)endbfrange/g;
   while ((m = bfrangeRe.exec(text))) {
-    const re3 = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    // Parse scalar and array destinations in one pass. A separate scalar
+    // regex can accidentally interpret the Unicode values inside an array
+    // as source-code ranges and poison the map before the array is decoded.
+    const rangeRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^\]]*)\])/g;
     let p: RegExpExecArray | null;
-    while ((p = re3.exec(m[1]))) {
+    while ((p = rangeRe.exec(m[1]))) {
       const a = parseInt(p[1], 16);
       const b = parseInt(p[2], 16);
-      const d = parseInt(p[3], 16);
-      for (let g = a; g <= b; g++) if (!g2u.has(g)) g2u.set(g, String.fromCodePoint(d + (g - a)));
-    }
-    const reArr = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([^\]]*)\]/g;
-    let q: RegExpExecArray | null;
-    while ((q = reArr.exec(m[1]))) {
-      const a = parseInt(q[1], 16);
-      const b = parseInt(q[2], 16);
-      const dsts = q[3].match(/<([0-9A-Fa-f]+)>/g) ?? [];
-      for (let g = a, i = 0; g <= b && i < dsts.length; g++, i++) {
-        if (!g2u.has(g)) g2u.set(g, utf16FromHex(dsts[i].slice(1, -1)));
+      // This engine handles one- and two-byte character codes.
+      if (a > b || b > 0xffff) continue;
+      if (p[4] !== undefined) {
+        const dsts = p[4].match(/<([0-9A-Fa-f]+)>/g) ?? [];
+        for (let g = a, i = 0; g <= b && i < dsts.length; g++, i++) {
+          const hex = dsts[i].slice(1, -1);
+          if (hex.length % 4 === 0 && !g2u.has(g)) g2u.set(g, utf16FromHex(hex));
+        }
+      } else {
+        const hex = p[3];
+        if (!hex || hex.length % 4 !== 0) continue;
+        // A scalar destination is an incrementing big-endian byte string,
+        // not necessarily a single Unicode code point (e.g. surrogate pairs).
+        const first = BigInt('0x' + hex);
+        for (let g = a; g <= b; g++) {
+          const dst = (first + BigInt(g - a)).toString(16);
+          if (dst.length > hex.length) break;
+          if (!g2u.has(g)) g2u.set(g, utf16FromHex(dst.padStart(hex.length, '0')));
+        }
       }
     }
   }
