@@ -44,13 +44,17 @@ export function BugReport({ className }: { className?: string }) {
   const [email, setEmail] = useState('');
   const [image, setImage] = useState<Screenshot | null>(null);
   const [consent, setConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const page = window.location.pathname;
   const language = i18n.resolvedLanguage === 'es' ? 'es' : 'en';
-  const reset = () => { setMessage(''); setEmail(''); setImage(null); setConsent(false); setError(''); setSent(false); };
+  const validMessage = message.trim().length >= 5;
+  const validEmail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.trim()) && email.trim().length <= 254;
+  const missing = !validMessage ? 'messageRequired' : !validEmail ? 'emailRequired' : !consent ? 'consentRequired' : '';
+  const reset = () => { setMessage(''); setEmail(''); setImage(null); setConsent(false); setMarketingConsent(false); setError(''); setSent(false); };
   const changeOpen = (next: boolean) => {
     if (sending || preparing) return;
     if (!next) reset();
@@ -65,15 +69,15 @@ export function BugReport({ className }: { className?: string }) {
   };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!consent || sending || preparing || message.trim().length < 5) return;
+    if (missing || sending || preparing) return;
     setSending(true); setError('');
     try {
       const result = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: message.trim(), email: email.trim() || undefined,
+        body: JSON.stringify({ message: message.trim(), email: email.trim(),
           page: /^\/[a-zA-Z0-9/_-]{0,180}$/.test(page) ? page : '/',
-          language, consent: true,
+          language, consent: true, marketingConsent,
           ...(image ? { screenshot: { mime: image.mime, content: image.content } } : {}) }),
         signal: AbortSignal.timeout(22000),
       });
@@ -106,10 +110,11 @@ export function BugReport({ className }: { className?: string }) {
             onChange={event => { setMessage(event.target.value); setConsent(false); }}
             className="mt-1 block w-full rounded-md border bg-background p-2 text-sm font-normal"
             placeholder={t('feedback.placeholder')} />
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">{t('feedback.messageHint', { count: message.trim().length })}</span>
         </label>
         <label className="block text-sm font-medium">{t('feedback.email')}
-          <input type="email" maxLength={254} value={email} disabled={sending}
-            onChange={event => { setEmail(event.target.value); setConsent(false); }}
+          <input type="email" required autoComplete="email" maxLength={254} value={email} disabled={sending}
+            onChange={event => { setEmail(event.target.value); setConsent(false); setMarketingConsent(false); }}
             className="mt-1 block w-full rounded-md border bg-background p-2 text-sm font-normal" />
         </label>
         <label className="block text-sm font-medium">{t('feedback.screenshot')}
@@ -130,10 +135,16 @@ export function BugReport({ className }: { className?: string }) {
             onChange={event => setConsent(event.target.checked)} className="mt-0.5 shrink-0" />
           <span>{t('feedback.consent')} <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">{t('footer.privacy')}</a></span>
         </label>
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" checked={marketingConsent} disabled={sending || preparing}
+            onChange={event => setMarketingConsent(event.target.checked)} className="mt-0.5 shrink-0" />
+          <span>{t('feedback.marketing')}</span>
+        </label>
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('feedback.' + error)}
           {error === 'sendError' && <> <a href={'mailto:' + SUPPORT} className="underline">{SUPPORT}</a></>}
         </p>}
-        <Button type="submit" className="w-full" disabled={!consent || sending || preparing || message.trim().length < 5}>
+        {missing && <p role="status" className="text-xs text-muted-foreground">{t('feedback.' + missing)}</p>}
+        <Button type="submit" className="w-full" disabled={Boolean(missing) || sending || preparing}>
           {t(sending ? 'feedback.sending' : 'feedback.send')}
         </Button>
       </form>}
