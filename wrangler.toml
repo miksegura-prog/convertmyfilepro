@@ -9,5 +9,16 @@ previews = {}
 binding = "ASSETS"
 directory = "./dist"
 not_found_handling = "single-page-application"
-# Run Worker only for Stripe API and retired service-worker cleanup headers.
+# Run Worker for API routes and retired service-worker cleanup headers.
 run_worker_first = ["/api/*", "/sw.js"]
+
+# Feedback flood protection (per Cloudflare location; use unique namespace IDs).
+[[ratelimits]]
+name = "FEEDBACK_RATE_LIMIT"
+namespace_id = "21701"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "FEEDBACK_TOTAL_LIMIT"
+namespace_id = "21702"
+simple = { limit = 20, period = 60 }
