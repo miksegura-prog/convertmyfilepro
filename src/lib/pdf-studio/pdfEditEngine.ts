@@ -871,6 +871,87 @@ function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: numb
   return { replacement: pieces.filter(Boolean).join('\n'), advance };
 }
 
+interface CrossFontMatch {
+  first: TextRun;
+  last: TextRun;
+  start: number;
+  end: number; // índice de fin exclusivo en last.text
+  originalAdvance: number;
+}
+
+// Algunos productores alternan subconjuntos de la MISMA fuente incluso dentro
+// de una fecha o palabra. Solo unimos Tj consecutivos, con Tf como única
+// operación entre ellos, mismo tamaño/estilo y sin espaciado especial.
+// No se cruzan celdas, saltos de línea, matrices ni objetos de texto.
+function crossFontMatches(content: string, runs: TextRun[], encoders: Record<string, FontEncoder>, find: string): Map<TextRun, CrossFontMatch[]> {
+  const matches = new Map<TextRun, CrossFontMatch[]>();
+  const family = (r: TextRun): StandardFonts | null => {
+    const e = encoders[r.font ?? ''];
+    if (!r.simpleSpacing || !e?.identityHorizontal || e.codeWidth !== 2 || !r.text || r.size <= 0) return null;
+    const t = tokenizeContent(content.slice(r.revStart, r.revEnd));
+    if (t.length !== 2 || !t[0].bytes || t[1].value !== 'Tj' || t[0].bytes.length !== r.text.length * 2 || e.decode(t[0].bytes) !== r.text || r.text.includes('\uFFFD')) return null;
+    return compatibleStandardFont(e.base);
+  };
+  let group: TextRun[] = [];
+  let groupFamily: StandardFonts | null = null;
+  const flush = () => {
+    if (group.length > 1) {
+      const offsets = [0];
+      for (const r of group) offsets.push(offsets[offsets.length - 1] + r.text.length);
+      for (const start of indexAll(group.map(r => r.text).join(''), find)) {
+        const end = start + find.length;
+        let i = 0, j = 0;
+        while (offsets[i + 1] <= start) i++;
+        j = i;
+        while (offsets[j + 1] < end) j++;
+        if (i === j) continue; // las coincidencias nativas ya se cuentan aparte
+        const first = group[i], last = group[j];
+        const list = matches.get(first) ?? [];
+        list.push({first, last, start: start - offsets[i], end: end - offsets[j],
+          originalAdvance: group.slice(i, j + 1).reduce((sum, r) => sum + r.endOff, 0)});
+        matches.set(first, list);
+      }
+    }
+    group = []; groupFamily = null;
+  };
+  for (const r of runs) {
+    const fam = family(r);
+    if (!fam) { flush(); continue; }
+    const prev = group[group.length - 1];
+    const ops = prev ? tokenizeContent(content.slice(prev.revEnd, r.revStart)) : [];
+    const same = prev && groupFamily === fam && prev.size === r.size &&
+      Math.abs(prev.startAbs + prev.endOff - r.startAbs) < 0.01 &&
+      ops.length === 3 && ops[0].t === 'name' && ops[0].value === r.font &&
+      ops[1].t === 'num' && ops[1].v === r.size && ops[2].value === 'Tf';
+    if (!same) flush();
+    group.push(r); groupFamily = fam;
+  }
+  flush();
+  return matches;
+}
+
+function replaceCrossFont(content: string, m: CrossFontMatch, encoders: Record<string, FontEncoder>, edit: PdfEdit,
+  doc: PDFDocument, page: any): { replacement: string; advance: number } {
+  const firstEnc = encoders[m.first.font!], lastEnc = encoders[m.last.font!];
+  const firstBytes = tokenizeContent(content.slice(m.first.revStart, m.first.revEnd))[0].bytes!;
+  const lastBytes = tokenizeContent(content.slice(m.last.revStart, m.last.revEnd))[0].bytes!;
+  const prefix = firstBytes.slice(0, m.start * firstEnc.codeWidth);
+  const suffix = lastBytes.slice(m.end * lastEnc.codeWidth);
+  const before = m.first.text.slice(0, m.start), after = m.last.text.slice(m.end);
+  if (firstEnc.decode(prefix) !== before || lastEnc.decode(suffix) !== after) throw new Error('No se puede separar el texto original de forma segura');
+  const font = doc.embedStandardFont(compatibleStandardFont(firstEnc.base)!);
+  const encoded = font.encodeText(edit.replace).toString();
+  const units = firstEnc.widthUnits1000(before) + lastEnc.widthUnits1000(after) +
+    Array.from(edit.replace).reduce((sum, ch) => sum + font.widthOfTextAtSize(ch, 1000), 0);
+  const advance = units * m.first.size / 1000;
+  const adj = (advance - m.originalAdvance) * 1000 / m.first.size;
+  const name = registerReplacementFont(page, font);
+  return {advance, replacement: [prefix.length ? `<${bytesToHex(prefix)}> Tj` : '',
+    `${name} ${m.first.size} Tf ${encoded} Tj`,
+    `/${m.last.font} ${m.last.size} Tf`,
+    `[ ${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj)} ] TJ`].filter(Boolean).join('\n')};
+}
+
 function applyEditOnce(
   content: string,
   edit: PdfEdit,
@@ -886,15 +967,32 @@ function applyEditOnce(
   let lineRightMax = 0;
   for (const run of runs) lineRightMax = Math.max(lineRightMax, run.startAbs + run.endOff);
   let out = content;
+  const cross = crossFontMatches(content, runs, encoders, edit.find);
   for (const run of runs) {
     const enc = run.font ? encoders[run.font] : undefined;
     if (!enc) continue;
-    const idxs = indexAll(run.text, edit.find);
-    occState.found += idxs.length;
+    const candidates: { index: number; spanning?: CrossFontMatch }[] = indexAll(run.text, edit.find).map(index => ({index}));
+    for (const spanning of cross.get(run) ?? []) candidates.push({index: spanning.start, spanning});
+    candidates.sort((a, b) => a.index - b.index);
+    occState.found += candidates.length;
     if (occState.rewrote) continue;
     const local = occState.target - occState.seen;
-    if (local < 0 || local >= idxs.length) { occState.seen += idxs.length; continue; }
-    const gIdx = idxs[local];
+    if (local < 0 || local >= candidates.length) { occState.seen += candidates.length; continue; }
+    const {index: gIdx, spanning} = candidates[local];
+    if (spanning) {
+      try {
+        if (!doc || !page) throw new Error('No hay acceso al contexto de la página');
+        const r = replaceCrossFont(content, spanning, encoders, edit, doc, page);
+        out = out.slice(0, run.revStart) + r.replacement + out.slice(spanning.last.revEnd);
+        occState.fontFallback = true;
+        if (pageWidth && pageWidth > 0) {
+          occState.overflow = computeRunOverflow({...run, endOff: spanning.originalAdvance}, r.advance, lineRightMax, pageWidth, rightMargin);
+          if (occState.overflow) occState.warning = 'el reemplazo podría superar el ancho disponible';
+        }
+      } catch (err) { occState.error = String((err as Error)?.message || err); }
+      occState.rewrote = true;
+      continue;
+    }
     const newText = run.text.slice(0, gIdx) + edit.replace + run.text.slice(gIdx + edit.find.length);
     let replacement: string;
     let newAdv: number;
