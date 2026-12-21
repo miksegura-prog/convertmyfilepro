@@ -45,3 +45,26 @@ const unsupported = await editPdf(original,[{page:0,find:'AB',replace:'中文'}]
 assert.equal(unsupported.applied[0].count,0);
 assert.ok(unsupported.applied[0].error);
 console.log('PASS: cross-stream search, subset fallback, original suffix, other page unchanged, unsupported glyph rejected.');
+
+// Cross-font regression: the two fonts have disjoint CMaps and the same family.
+const otherCmap = ctx.register(ctx.flateStream(`begincmap\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n3 beginbfchar\n<0011> <0044>\n<0012> <0045>\n<0013> <0046>\nendbfchar\nendcmap`));
+const otherCid = ctx.register(ctx.obj({Type:'Font',Subtype:'Type0',BaseFont:'ArialMT',Encoding:'Identity-H',DescendantFonts:[descendant],ToUnicode:otherCmap}));
+const fonts = page.node.Resources().lookup(N('Font'));
+fonts.set(N('Alt'), otherCid);
+const fragment = stream('BT /CID 12 Tf 10 500 Td <00010002> Tj /Alt 12 Tf <001100120013> Tj /CID 12 Tf <0003> Tj ET\nBT /CID 12 Tf 10 400 Td <0001> Tj ET\nBT /Alt 12 Tf 10 380 Td <0011> Tj ET');
+page.node.set(N('Contents'), ctx.register(ctx.obj([a,b,c,fragment])));
+const mixed = await doc.save({useObjectStreams:false});
+const combined = await editPdf(mixed,[{page:0,find:'BDE',replace:'XY'}]);
+assert.equal(combined.applied[0].count,1);
+assert.equal(combined.applied[0].found,1);
+assert.equal(combined.applied[0].fontFallback,true);
+const combinedContent = await textStream(combined.bytes,0);
+assert.match(combinedContent,/<0001> Tj\s+\/PdfStudioReplacement[^\s]+ 12 Tf <5859> Tj\s+\/Alt 12 Tf\s+\[ <0013> [^\]]+\] TJ/);
+assert.match(combinedContent,/\/CID 12 Tf <0003> Tj ET/);
+assert.doesNotMatch(combinedContent,/<001100120013>/);
+assert.equal(await textStream(mixed,1),await textStream(combined.bytes,1));
+const rejected = await editPdf(mixed,[{page:0,find:'AD',replace:'XY'}]);
+assert.equal(rejected.applied[0].count,0,'must not join separate BT/ET objects');
+const unavailable = await editPdf(mixed,[{page:0,find:'BDE',replace:'中文'}]);
+assert.equal(unavailable.applied[0].count,0,'unsupported replacement must not edit page');
+console.log('PASS: cross-font selection, prefix/suffix, font restored, separate text objects not joined, unsupported replacement rejected.');
