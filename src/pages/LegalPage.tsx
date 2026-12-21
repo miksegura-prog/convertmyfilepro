@@ -9,7 +9,7 @@ const LegalPage: React.FC = () => {
   const legalType = pathname === '/privacy' ? 'privacy' : 'terms';
   const titleKey = legalType === 'privacy' ? 'footer.privacy' : 'footer.terms';
   const introKey = `legal.${legalType}.intro`;
-  const sections = legalType === 'privacy' ? ['privacyProcessing', 'privacyStorage', 'privacyContact'] : ['termsService', 'termsFiles', 'termsContact'];
+  const sections = legalType === 'privacy' ? ['privacyProcessing', 'privacyStorage', 'privacyFeedback', 'privacyContact'] : ['termsService', 'termsFiles', 'termsContact'];
   return <>
     <SEO title={t(titleKey)} description={t(introKey)} canonical={`https://www.convertmyfilepro.com/${legalType}`} />
     <article className="mx-auto max-w-3xl space-y-6 py-8">
