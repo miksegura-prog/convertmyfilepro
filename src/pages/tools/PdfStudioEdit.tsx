@@ -14,6 +14,7 @@ import {
   type AddedTextFont,
   type OverflowInfo,
 } from '@/lib/pdf-studio/pdfEditEngine';
+import { BugReport } from '@/components/ui-custom/BugReport';
 import { SEO } from '@/components/ui-custom/SEO';
 import { DropZone } from '@/components/ui-custom/DropZone';
 import { FAQ } from '@/components/ui-custom/FAQ';
@@ -717,6 +718,7 @@ await addFiles(list);
           <p className="mt-3 mx-auto max-w-2xl text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3">
             {t('tools.pdfStudioEdit.betaNotice')}
           </p>
+          <div className="mt-3"><BugReport /></div>
         </div>
 
         {!bytes ? (
@@ -749,6 +751,7 @@ await addFiles(list);
   >
     <strong>{t('ui.pdfStudioEdit.loadErrorLabel')}</strong>
     <p className="mt-2">{errorMsg}</p>
+    <div className="mt-3"><BugReport /></div>
   </div>
 )}
               <p className="mt-4 text-xs text-[var(--color-muted)] text-center">
@@ -1075,7 +1078,7 @@ await addFiles(list);
                 {errorMsg && (
                   <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-600 dark:text-red-400">
                     <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>{errorMsg}</span>
+                    <div className="min-w-0"><span>{errorMsg}</span><div className="mt-3"><BugReport /></div></div>
                   </div>
                 )}
                 {successMsg && (
