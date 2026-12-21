@@ -7,6 +7,8 @@ import {
   BookOpen, Shield, FileCheck, Grid
 } from 'lucide-react';
 
+import { BugReport } from './BugReport';
+
 export const Footer: React.FC = () => {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
@@ -96,6 +98,7 @@ export const Footer: React.FC = () => {
                 <Mail className="w-4 h-4" />
                 {t('app.email')}
               </a>
+              <BugReport className="flex items-center gap-2 text-[var(--color-muted)] hover:text-[var(--color-primary)] transition-colors" />
               <a href={`https://instagram.com/${t('app.instagram').replace('@', '')}`}
                 target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2 text-[var(--color-muted)] hover:text-[var(--color-primary)] transition-colors">
