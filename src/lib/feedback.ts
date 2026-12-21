@@ -62,11 +62,12 @@ export async function handleFeedback(request: Request, env: FeedbackEnv): Promis
     if (!body || typeof body !== 'object' || Array.isArray(body)) return response(400, 'invalid');
     payload = body as Record<string, unknown>;
   } catch (error) { return response(error instanceof RangeError ? 413 : 400, 'invalid'); }
-  const { message, email, page, language, consent, screenshot } = payload;
+  const { message, email, page, language, consent, screenshot, marketingConsent } = payload;
   if (consent !== true || typeof message !== 'string' || message.trim().length < 5 || message.length > 2000 ||
       typeof page !== 'string' || !/^\/[a-zA-Z0-9/_-]{0,180}$/.test(page) ||
       (language !== 'es' && language !== 'en') ||
-      (email !== undefined && (typeof email !== 'string' || email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)))) {
+      (typeof email !== 'string' || email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) ||
+      (marketingConsent !== undefined && typeof marketingConsent !== 'boolean')) {
     return response(400, 'invalid');
   }
   let attachment: ReturnType<typeof imageAttachment>;
@@ -74,6 +75,11 @@ export async function handleFeedback(request: Request, env: FeedbackEnv): Promis
   catch { return response(400, 'image'); }
   try {
     if (!(await env.FEEDBACK_TOTAL_LIMIT.limit({ key: 'reports' })).success) return response(429, 'rate');
+    // An optional affirmative choice is recorded in the support email only.
+    // The address is unverified: never automatically add it to a marketing list.
+    const marketing = marketingConsent === true
+      ? 'YES (unverified address; confirm ownership before any subscription)'
+      : 'NO (not an opt-in)';
     const result = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -81,8 +87,12 @@ export async function handleFeedback(request: Request, env: FeedbackEnv): Promis
         sender: { name: 'ConvertMyFilePro', email: SUPPORT },
         to: [{ email: SUPPORT }],
         subject: '[ConvertMyFilePro] New bug report',
-        textContent: ['Tool: ' + page, 'Language: ' + language, 'Reply email: ' + (email || '(not provided)'), '', message.trim()].join('\n'),
-        ...(email ? { replyTo: { email } } : {}),
+        textContent: ['Tool: ' + page, 'Language: ' + language, 'Reply email: ' + email,
+          'Tramasonic marketing permission: ' + marketing,
+          'Recorded at (UTC): ' + new Date().toISOString(),
+          'Consent wording: tramasonic-marketing-v1; scope: email news and offers about Tramasonic digital products and services; optional; withdraw via ' + SUPPORT,
+          '', message.trim()].join('\n'),
+        replyTo: { email },
         ...(attachment ? { attachment: [attachment] } : {}),
       }),
       signal: AbortSignal.timeout(15000),
