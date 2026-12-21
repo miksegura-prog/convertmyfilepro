@@ -74,7 +74,7 @@ export default defineConfig([
 
 ## Bug reports (Cloudflare Worker + Brevo)
 
-The optional report form is available in the footer and PDF Studio. It never uploads the conversion input. It accepts a message, the current tool path, language, optional reply email and a locally re-encoded PNG/JPEG screenshot, after explicit user confirmation.
+The optional report form is available in the footer and PDF Studio. It never uploads the conversion input. It accepts a message, the current tool path, language, required reply email and an optional locally re-encoded PNG/JPEG screenshot, after explicit user confirmation. An independent, unchecked marketing opt-in for Tramasonic is optional and never affects sending the report. The choice, wording version and server timestamp are recorded in the support email. The address is unverified: do not automatically subscribe it; confirm ownership first, and honour withdrawals.
 
 1. In Brevo, verify the sender `info@convertmyfilepro.com` and create a server-side API key with transactional-email access.
 2. Run `npx wrangler secret put BREVO_API_KEY` and enter the key at the hidden prompt (never in source code or a VITE variable).
