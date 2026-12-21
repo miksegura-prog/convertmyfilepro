@@ -6,7 +6,9 @@
  * This Worker intercepts only /api/* routes.
  */
 
-export interface Env {
+import { handleFeedback, type FeedbackEnv } from './lib/feedback';
+
+export interface Env extends FeedbackEnv {
   STRIPE_SECRET_KEY: string;
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
@@ -39,6 +41,10 @@ interface StripeCheckoutSession {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/feedback') {
+      return handleFeedback(request, env);
+    }
 
     // Handle /api/verify-stripe route
     if (url.pathname === '/api/verify-stripe') {
