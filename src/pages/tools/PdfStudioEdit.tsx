@@ -410,7 +410,8 @@ const PdfStudioEdit: React.FC = () => {
           // Recarga el visor ANTES de anunciar el éxito: así el botón de descarga
           // nunca sirve los bytes antiguos si el usuario pulsa de inmediato.
           await loadPdf(result.bytes);
-          setSuccessMsg(t('tools.pdfStudioEdit.success', { count: entry.count }));
+          setSuccessMsg(t('tools.pdfStudioEdit.success', { count: entry.count }) +
+            (entry.fontFallback ? ` ${t('tools.pdfStudioEdit.fontFallback')}` : ''));
         } else if (entry?.error) {
           // Mostrar el error real del motor (además del mensaje amigable).
           const localized = mapError(entry.error);
