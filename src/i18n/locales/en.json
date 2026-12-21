@@ -408,6 +408,7 @@
       "editCount": "{{count}} replacement(s) on page {{page}}",
       "noEdits": "No changes applied yet.",
       "success": "Change applied: {{count}} replacement(s).",
+      "fontFallback": "A compatible font was used for the replacement; please check its appearance.",
       "noChange": "The new text is the same as the original.",
       "sameLength": "Note: same length, no spacing adjustment needed.",
       "failed": "Not editable",
