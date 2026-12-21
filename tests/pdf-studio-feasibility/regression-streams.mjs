@@ -68,3 +68,21 @@ assert.equal(rejected.applied[0].count,0,'must not join separate BT/ET objects')
 const unavailable = await editPdf(mixed,[{page:0,find:'BDE',replace:'中文'}]);
 assert.equal(unavailable.applied[0].count,0,'unsupported replacement must not edit page');
 console.log('PASS: cross-font selection, prefix/suffix, font restored, separate text objects not joined, unsupported replacement rejected.');
+// Positioned CID text: distinct subsets, horizontal offsets, word spacing and kerning.
+const positioned = stream('BT /CID 12 Tf 10 350 Td <00010002> Tj /Alt 12 Tf 0.2 Tw 12 0 Td [<0011> -10 <0012>] TJ /CID 12 Tf 0 Tw 12.12 0 Td <00030001> Tj ET');
+page.node.set(N('Contents'),ctx.register(ctx.obj([a,b,c,positioned])));
+const positionedPdf=await doc.save({useObjectStreams:false});
+const editedPositioned=await editPdf(positionedPdf,[{page:0,find:'BDEC',replace:'XY'}]);
+assert.equal(editedPositioned.applied[0].count,1);
+assert.equal(editedPositioned.applied[0].fontFallback,true);
+const positionedContent=(await textStream(editedPositioned.bytes,0)).split('10 350 Td')[1];
+assert.match(positionedContent,/<0001>/);
+assert.match(positionedContent,/<5859> Tj/);
+assert.match(positionedContent,/0.2 Tw 12 0 Td/);
+assert.match(positionedContent,/12.12 0 Td/);
+assert.doesNotMatch(positionedContent,/<0011>|<0012>|<0003>/);
+assert.match(positionedContent,/<0001> \] TJ ET/);
+assert.equal(await textStream(positionedPdf,1),await textStream(editedPositioned.bytes,1));
+const tooLong=await editPdf(positionedPdf,[{page:0,find:'BDEC',replace:'ABCDEFGHIJK'}]);
+assert.equal(tooLong.applied[0].count,0,'must not overwrite the unselected suffix');
+console.log('PASS: positioned CID replacement, spacing/kerning, unchanged suffix and other page, overlap rejected.');
