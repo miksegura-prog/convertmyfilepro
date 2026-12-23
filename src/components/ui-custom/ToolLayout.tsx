@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Loader2, Archive, Download } from 'lucide-react';
+import { ArrowLeft, Loader2, Archive, Download, PlayCircle, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import JSZip from 'jszip';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { ProModal } from './ProModal';
 import type { FileWithPreview } from '@/types';
 import { SEO } from './SEO';
 import { downloadBlob } from '@/utils/fileHelpers';
+import { videoTutorials } from '@/data/tutorials';
 import { FREE_BATCH_FILES } from '@/config/plans';
 
 interface ProLimits {
@@ -60,6 +61,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   proRequired
 }) => {
   const { t } = useTranslation();
+  const tutorial = videoTutorials.find(item => item.toolId === toolId);
   const { trackConversion, trackDownload } = useAnalytics();
   const { isPro } = useProStatus();
   const [proModalOpen, setProModalOpen] = useState(false);
@@ -198,6 +200,14 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
           <p className="text-[var(--color-muted)] text-lg">
             {description}
           </p>
+          {tutorial && (
+            <a href={tutorial.videoUrl} target="_blank" rel="noopener noreferrer"
+              className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-bg)]">
+              <PlayCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {t('tutorials.watchTool')} · {t(tutorial.languageKey)}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
 
         {/* Main Tool Card */}
