@@ -975,7 +975,7 @@ interface PositionedShow {
 // one visual line. We do NOT collapse or delete the positioning operators.
 // Each selected glyph is removed from its show operator; a numeric TJ advance
 // preserves its original position. New text is inserted only at the first glyph.
-function positionedMatches(content: string, encoders: Record<string, FontEncoder>, find: string): {show: PositionedShow; glyph: PositionedGlyph}[][] {
+function positionedMatches(content: string, encoders: Record<string, FontEncoder>, find: string, includeSingle = false): {show: PositionedShow; glyph: PositionedGlyph}[][] {
   const tokens = tokenizeContent(content);
   const groups: PositionedShow[][] = [];
   let group: PositionedShow[] = [];
@@ -1033,21 +1033,29 @@ function positionedMatches(content: string, encoders: Record<string, FontEncoder
     const chars=shows.flatMap(show=>show.glyphs.map(glyph=>({show,glyph})));
     for (const start of indexAll(chars.map(c=>c.glyph.text).join(''),find)) {
       const m=chars.slice(start,start+find.length);
-      if (m.length && m[0].show!==m[m.length-1].show) matches.push(m);
+      if (m.length && (includeSingle || m[0].show!==m[m.length-1].show)) matches.push(m);
     }
   }
   return matches;
 }
 
-function replacePositioned(content: string, match: {show:PositionedShow;glyph:PositionedGlyph}[], edit:PdfEdit, doc:PDFDocument, page:any): {content:string; start:number; advance:number; originalAdvance:number} {
+function replacePositioned(content: string, match: {show:PositionedShow;glyph:PositionedGlyph}[], edit:PdfEdit, doc:PDFDocument, page:any, fitSuffix = false): {content:string; start:number; advance:number; originalAdvance:number} {
   const first=match[0], last=match[match.length-1];
   const font=doc.embedStandardFont(first.show.family);
   const encoded=font.encodeText(edit.replace).toString();
   const units=Array.from(edit.replace).reduce((sum,ch)=>sum+font.widthOfTextAtSize(ch,1000),0);
-  const advance=units*first.show.size/1000;
+  let advance=units*first.show.size/1000;
+  let replacementScale=100;
   const originalAdvance=last.glyph.x+last.glyph.width*last.show.size/1000-first.glyph.x;
   // Unselected suffix must stay at its original position. Refuse an overlap.
-  if (last.show.glyphs.indexOf(last.glyph)<last.show.glyphs.length-1 && advance>originalAdvance+0.1) throw new Error('El reemplazo invade texto adyacente; selecciona una frase más amplia o usa un texto más corto');
+  if (last.show.glyphs.indexOf(last.glyph)<last.show.glyphs.length-1 && advance>originalAdvance+0.1) {
+    // A compatible font's metrics can differ slightly. Fit only small width
+    // differences, restoring the original scale before advancing the cursor.
+    const scale=advance>0 ? Math.floor(originalAdvance/advance*10000)/100 : 100;
+    if (!fitSuffix || scale<95) throw new Error('El reemplazo invade texto adyacente; selecciona una frase más amplia o usa un texto más corto');
+    replacementScale=scale;
+    advance*=scale/100;
+  }
   const name=registerReplacementFont(page,font);
   const selected=new Set(match.map(m=>m.glyph));
   const shows=[...new Set(match.map(m=>m.show))];
@@ -1060,8 +1068,8 @@ function replacePositioned(content: string, match: {show:PositionedShow;glyph:Po
       if (!selected.has(item)) {arr.push(`<${bytesToHex(item.bytes)}>`);continue;}
       if (item===first.glyph) {
         flush();
-        pieces.push(`${name} ${show.size} Tf 0 Tw ${encoded} Tj /${show.font} ${show.size} Tf ${show.wordSpacing} Tw`);
-        arr.push(fmtNum(units-item.width));
+        pieces.push(`${name} ${show.size} Tf 0 Tw ${replacementScale!==100 ? replacementScale+' Tz ' : ''}${encoded} Tj ${replacementScale!==100 ? '100 Tz ' : ''}/${show.font} ${show.size} Tf ${show.wordSpacing} Tw`);
+        arr.push(fmtNum(units*replacementScale/100-item.width));
       } else arr.push(fmtNum(-item.width));
     }
     flush();
@@ -1126,6 +1134,27 @@ function applyEditOnce(
       if (doc && page && message.includes('glifo no disponible')) {
         try { fallback = fallbackTj(content, run, enc, gIdx, edit, doc, page); }
         catch { /* No se puede representar con la fuente alternativa; no tocar el original. */ }
+      }
+      // A native match may already be a TJ array (including the result of an
+      // earlier edit). The single-Tj fallback cannot handle it. Reuse the
+      // glyph-positioned rewrite, but identify the exact occurrence inside
+      // this run; never fall back to another matching word on the page.
+      if (!fallback && doc && page && message.includes('glifo no disponible')) {
+        try {
+          const nativeIndices=indexAll(run.text,edit.find);
+          const matches=positionedMatches(content,encoders,edit.find,true).filter(m =>
+            m.every(({show})=>show.start>=run.revStart && show.end<=run.revEnd && show.font===run.font));
+          const selected=matches.length===nativeIndices.length ? matches[nativeIndices.indexOf(gIdx)] : undefined;
+          if (selected) {
+            const r=replacePositioned(content,selected,edit,doc,page,true);
+            out=r.content; occState.rewrote=true; occState.fontFallback=true;
+            if (pageWidth && pageWidth>0) {
+              occState.overflow=computeRunOverflow({startAbs:r.start,endOff:r.originalAdvance},r.advance,lineRightMax,pageWidth,rightMargin);
+              if (occState.overflow) occState.warning='el reemplazo podría superar el ancho disponible';
+            }
+            continue;
+          }
+        } catch { /* No safe positioned rewrite: leave the original intact. */ }
       }
       if (!fallback) {
         occState.error = message;
