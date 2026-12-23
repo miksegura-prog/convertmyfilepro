@@ -1,4 +1,15 @@
 {
+  "tutorials": {
+    "title": "Video tutorials",
+    "description": "Learn how to use ConvertMyFilePro with step-by-step demonstrations from the Tramasonic channel.",
+    "watch": "Watch tutorial on YouTube",
+    "short": "Watch the Short",
+    "openTool": "Open tool",
+    "watchTool": "Watch step-by-step tutorial on YouTube",
+    "spanish": "Spanish",
+    "wavTitle": "How to convert WAV to MP3 for free online",
+    "wavDescription": "From 28 MB to 2.54 MB in a real test. Learn how to select MP3 quality, convert and download your audio."
+  },
   "feedback": {
     "trigger": "Report a bug",
     "title": "Report a bug",
@@ -41,6 +52,7 @@
     "documents": "Documents",
     "audioVideo": "Audio & Video",
     "blog": "Blog",
+    "tutorials": "Tutorials",
     "pricing": "Plans",
     "about": "About",
     "contact": "Contact"

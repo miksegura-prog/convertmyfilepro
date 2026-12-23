@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Menu, X, Moon, Sun, Globe, ChevronDown,
   Image, FileText, FileStack, Home, BookOpen, Music, Video,
-  Crown, Sparkles, Tag
+  Crown, Sparkles, Tag, PlayCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -118,6 +118,7 @@ export const Header: React.FC = () => {
       ]
     },
     { path: '/blog', label: t('nav.blog'), icon: BookOpen },
+    { path: '/tutorials', label: t('nav.tutorials'), icon: PlayCircle },
     { path: '/pro', label: t('nav.pricing'), icon: Tag },
   ];
   const isActive = (path: string) => location.pathname === path;
@@ -131,12 +132,12 @@ export const Header: React.FC = () => {
             </div>
             <span className="text-xl font-bold text-[var(--color-text)] hidden sm:block">{t('app.name')}</span>
           </Link>
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden 2xl:flex items-center gap-0">
             {navItems.map((item) => (
               item.children ? (
                 <DropdownMenu key={item.label}>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="gap-2">
+                    <Button variant="ghost" className="gap-1.5 px-2.5">
                       <item.icon className="w-4 h-4" />{item.label}<ChevronDown className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -157,7 +158,7 @@ export const Header: React.FC = () => {
                 </DropdownMenu>
               ) : (
                 <Link key={item.path} to={item.path}>
-                  <Button variant="ghost" className={`gap-2 ${isActive(item.path) ? 'text-[var(--color-primary)]' : ''}`}>
+                  <Button variant="ghost" className={`gap-1.5 px-2.5 ${isActive(item.path) ? 'text-[var(--color-primary)]' : ''}`}>
                     <item.icon className="w-4 h-4" />{item.label}
                   </Button>
                 </Link>
@@ -199,7 +200,7 @@ export const Header: React.FC = () => {
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
           </nav>
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex 2xl:hidden items-center gap-2">
             {/* Mobile PRO Button */}
             {isPro ? (
               <Button
@@ -240,7 +241,7 @@ export const Header: React.FC = () => {
           </div>
         </div>
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-[var(--color-border)] overflow-y-auto max-h-[70vh]">
+          <div className="2xl:hidden py-4 border-t border-[var(--color-border)] overflow-y-auto max-h-[70vh]">
             <nav className="flex flex-col gap-1">
               {navItems.map((item) => (
                 item.children ? (
