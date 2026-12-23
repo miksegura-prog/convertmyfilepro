@@ -105,3 +105,28 @@ assert.equal(await textStream(rangePdf,1),await textStream(rangeEdit.bytes,1));
 const phantom=await editPdf(rangePdf,[{page:0,find:'BXYD-F',replace:'abc'}]);
 assert.equal(phantom.applied[0].count,0,'must not match bogus mappings from the array');
 console.log('PASS: mixed bfrange syntax, exact array mappings, native scalar mapping and no false match.');
+
+// A missing glyph in a positioned TJ array, including a previously edited
+// text run, must use a compatible font and not change another occurrence.
+const kerned = stream('BT /CID 12 Tf 10 220 Td [<0001> -10 <00020003000100020003>] TJ ET');
+page.node.set(N('Contents'),ctx.register(ctx.obj([kerned])));
+const kernedPdf=await doc.save({useObjectStreams:false});
+const second=await editPdf(kernedPdf,[{page:0,find:'AB',replace:'X',occ:1}]);
+assert.equal(second.applied[0].count,1);
+assert.equal(second.applied[0].found,2);
+assert.equal(second.applied[0].fontFallback,true);
+const secondContent=await textStream(second.bytes,0);
+assert.match(secondContent,/<0001> -10 <0002> <0003>/,'first occurrence and original kerning remain');
+assert.match(secondContent,/<58> Tj/);
+assert.match(secondContent,/\/CID 12 Tf 0 Tw/);
+assert.match(secondContent,/<0003> \] TJ ET/,'unselected suffix remains');
+assert.equal(await textStream(kernedPdf,1),await textStream(second.bytes,1));
+const nativeFirst=await editPdf(kernedPdf,[{page:0,find:'AB',replace:'BA',occ:0}]);
+assert.equal(nativeFirst.applied[0].count,1);
+const afterNative=await editPdf(nativeFirst.bytes,[{page:0,find:'BA',replace:'X'}]);
+assert.equal(afterNative.applied[0].count,1);
+assert.equal(afterNative.applied[0].fontFallback,true);
+assert.match(await textStream(afterNative.bytes,0),/<58> Tj/);
+const tooWide=await editPdf(kernedPdf,[{page:0,find:'AB',replace:'XXXXXXXX',occ:1}]);
+assert.equal(tooWide.applied[0].count,0,'do not cover an unselected suffix');
+console.log('PASS: missing glyph in TJ, exact repeated occurrence, kerning, repeat edit and overlap protection.');
