@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   FileStack, Mail, Instagram,
   Image, FileText, Music,
-  BookOpen, Shield, FileCheck, Grid
+  BookOpen, Shield, FileCheck, Grid, PlayCircle
 } from 'lucide-react';
 
 import { BugReport } from './BugReport';
@@ -70,6 +70,7 @@ export const Footer: React.FC = () => {
     { path: '/privacy', label: t('footer.privacy'), icon: Shield },
     { path: '/terms', label: t('footer.terms'), icon: FileCheck },
     { path: '/blog', label: t('nav.blog'), icon: BookOpen },
+    { path: '/tutorials', label: t('nav.tutorials'), icon: PlayCircle },
   ];
 
   return (
