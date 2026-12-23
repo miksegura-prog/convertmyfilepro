@@ -12,6 +12,7 @@ import BlogIndex from '@/pages/blog/BlogIndex';
 import BlogPost from '@/pages/blog/BlogPost';
 
 const Home = lazy(() => import('@/pages/Home'));
+const Tutorials = lazy(() => import('@/pages/Tutorials'));
 const ToolCategory = lazy(() => import('@/pages/ToolCategory'));
 
 const JpgToPng = lazy(() => import('@/pages/tools/JpgToPng'));
@@ -310,6 +311,7 @@ function App() {
               <Route path="privacy" element={<Suspense fallback={<PageLoader />}><LegalPage /></Suspense>} />
               <Route path="terms" element={<Suspense fallback={<PageLoader />}><LegalPage /></Suspense>} />
 
+              <Route path="tutorials" element={<Suspense fallback={<PageLoader />}><Tutorials /></Suspense>} />
               <Route path="blog" element={<BlogIndex />} />
               <Route path="blog/:slug" element={<BlogPost />} />
 
