@@ -175,6 +175,36 @@ const captureSelectionText = (): string => {
   return normalizeSelection(parts.join(''));
 };
 
+type SelectionOccurrence = { occ: number; count: number };
+
+// PDF.js emits its text-layer nodes in extraction order. Count exact matches
+// before the selection, rather than always editing the first string on the page.
+// If the DOM cannot identify the occurrence, the caller rejects ambiguous edits.
+const captureSelectionOccurrence = (text: string): SelectionOccurrence | null => {
+  const selection = window.getSelection();
+  if (!selection || !selection.rangeCount || !text) return null;
+  const range = selection.getRangeAt(0);
+  const layer = document.querySelector('.pdf-studio-viewer .textLayer');
+  if (!layer || !layer.contains(range.startContainer)) return null;
+  const normalize = (value: string) => value.replace(/[\r\n\t]+/g, ' ');
+  const whole = normalize(layer.textContent ?? '');
+  const prefix = document.createRange();
+  prefix.selectNodeContents(layer);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  const before = normalize(prefix.toString());
+  const tail = whole.slice(before.length);
+  const start = before.length + tail.length - tail.trimStart().length;
+  const hits: number[] = [];
+  for (let from = 0;;) {
+    const index = whole.indexOf(text, from);
+    if (index < 0) break;
+    hits.push(index);
+    from = index + text.length;
+  }
+  const occ = hits.indexOf(start);
+  return { occ, count: hits.length };
+};
+
 const PdfStudioEdit: React.FC = () => {
   const { t } = useTranslation();
   const { files, isDragging, error, addFiles, clearFiles, setIsDragging } = useFileUpload({
@@ -199,7 +229,7 @@ const PdfStudioEdit: React.FC = () => {
   const dragRef = useRef<{ id: number; startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   // Selección guardada: independiente del Selection API del navegador, para que no
   // se borre cuando el usuario interactúa con inputs, botones o el panel lateral.
-  const selectionRef = useRef<{ text: string; page: number } | null>(null);
+  const selectionRef = useRef<{ text: string; page: number; occurrence: SelectionOccurrence | null } | null>(null);
   const pageNumRef = useRef(1);
   const addModeRef = useRef(false);
 
@@ -231,6 +261,7 @@ const PdfStudioEdit: React.FC = () => {
     find: string;
     replace: string;
     selPage: number;
+    occurrence: SelectionOccurrence | null;
     info: OverflowInfo;
   } | null>(null);
 
@@ -285,7 +316,7 @@ const PdfStudioEdit: React.FC = () => {
       const text = captureSelectionText();
       if (text) {
         setSelectedText(text);
-        selectionRef.current = { text, page: pageNumRef.current };
+        selectionRef.current = { text, page: pageNumRef.current, occurrence: captureSelectionOccurrence(text) };
       }
     };
     document.addEventListener('selectionchange', handler);
@@ -384,14 +415,21 @@ const PdfStudioEdit: React.FC = () => {
 
   // Núcleo de la sustitución: aplica el cambio real y actualiza visor/estado.
   const applySubstitution = useCallback(
-    async (find: string, replace: string, selPage: number) => {
+    async (find: string, replace: string, selPage: number, occurrence: SelectionOccurrence | null) => {
       if (!bytes || !find || !replace) return;
       setApplying(true);
       setErrorMsg(null);
       setSuccessMsg(null);
       try {
-        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace }], () => {});
+        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0) }], () => {});
         const entry = result.applied[0];
+        // Never commit a guessed match if repeated text has a different count
+        // in the renderer and in the PDF streams, or its position is unknown.
+        if (entry && (entry.found > 1 || (occurrence?.count ?? 0) > 1) &&
+          (!occurrence || occurrence.occ < 0 || occurrence.count !== entry.found)) {
+          setErrorMsg(t('tools.pdfStudioEdit.errors.ambiguousSelection'));
+          return;
+        }
         if (entry && entry.count > 0 && !entry.error) {
           // Verificación REAL del resultado: el PDF editado debe volver a abrirse.
           const ok = await verifyPdfBytes(result.bytes);
@@ -436,9 +474,14 @@ const PdfStudioEdit: React.FC = () => {
     const saved = selectionRef.current;
     const src = (saved?.text ?? selectedText).trim();
     const selPage = saved?.page ?? pageNum;
+    const occurrence = saved?.occurrence ?? null;
     const replace = replaceText.trim();
     if (!bytes || !src || !replace) return;
     const find = src;
+    if (occurrence && occurrence.count > 1 && occurrence.occ < 0) {
+      setErrorMsg(t('tools.pdfStudioEdit.errors.ambiguousSelection'));
+      return;
+    }
     if (find === replace) {
       setErrorMsg(t('tools.pdfStudioEdit.noChange'));
       setSuccessMsg(null);
@@ -449,22 +492,22 @@ const PdfStudioEdit: React.FC = () => {
     // Advertencia ANTES de aplicar: si el reemplazo supera el ancho disponible o
     // podría invadir el margen de la página, se pide confirmación explícita.
     try {
-      const info = await checkEditOverflow(bytes, { page: selPage - 1, find, replace });
+      const info = await checkEditOverflow(bytes, { page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0) });
       if (info) {
-        setPendingOverflow({ find, replace, selPage, info });
+        setPendingOverflow({ find, replace, selPage, occurrence, info });
         return;
       }
     } catch {
       /* si no se puede estimar el ancho, se continúa con la aplicación normal */
     }
-    await applySubstitution(find, replace, selPage);
+    await applySubstitution(find, replace, selPage, occurrence);
   }, [addMode, bytes, pageNum, selectedText, replaceText, applySubstitution, t]);
 
   const confirmOverflowApply = useCallback(async () => {
     if (!pendingOverflow) return;
     const p = pendingOverflow;
     setPendingOverflow(null);
-    await applySubstitution(p.find, p.replace, p.selPage);
+    await applySubstitution(p.find, p.replace, p.selPage, p.occurrence);
   }, [pendingOverflow, applySubstitution]);
 
   const cancelOverflowApply = useCallback(() => setPendingOverflow(null), []);

@@ -463,6 +463,7 @@
       "cancelOverflow": "Cancelar",
       "errors": {
         "notFound": "No se encontró el texto con la codificación esperada. Puede estar repartido en varios fragmentos internos o usar una fuente no soportada.",
+        "ambiguousSelection": "Ese texto aparece varias veces y no se ha podido identificar con seguridad la selección. Selecciona también alguna palabra adyacente y vuelve a intentarlo.",
         "subsetGlyph": "La fuente embebida es un subset y no incluye el glifo \"{{glyph}}\": solo se pueden reutilizar caracteres ya presentes en el documento.",
         "winAnsi": "El carácter \"{{glyph}}\" no es representable con la codificación de esa fuente.",
         "pageMissing": "La página indicada no existe en el documento.",
