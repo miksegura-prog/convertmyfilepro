@@ -25,7 +25,7 @@ const result=await editPdf(incremental,[{page:0,find:'Original',replace:'Changed
 assert.equal(result.applied[0].count,1,JSON.stringify(result.applied));
 assert.equal(await verifyPdfBytes(result.bytes),true);
 const output=await PDFDocument.load(result.bytes);
-assert.equal(output.context.trailerInfo.Root.generationNumber,generation);
+assert.equal(output.context.trailerInfo.Root.generationNumber,0); // Acrobat-compatible full export
 assert.equal(output.catalog.get(N('CurrentRevision')).decodeText(),'current');
 assert.equal(output.context.enumerateIndirectObjects().filter(([ref])=>ref.objectNumber===root.objectNumber).length,1);
 assert.equal(output.getPageCount(),1);
@@ -53,4 +53,23 @@ for(let i=1;i<lines.length&&!corrupted;){
 }
 assert.equal(corrupted,true);
 assert.equal(await verifyPdfBytes(broken),false);
-console.log('PASS: incremental catalog generation, valid xref, metadata, added text, repeated edit, invalid xref rejection.');
+// A nonzero root can also be referenced from nested dictionaries/arrays.
+// The compatibility rewrite must update those references, not just the trailer.
+const linked=await PDFDocument.load(result.bytes);
+const zero=linked.context.trailerInfo.Root;
+const nonzero=PDFRef.of(zero.objectNumber,3);
+linked.context.assign(nonzero,linked.catalog);
+linked.context.delete(zero);
+linked.context.trailerInfo.Root=nonzero;
+linked.getPage(0).node.set(N('TestCatalogReference'),linked.context.obj({Nested:[nonzero]}));
+const linkedInput=await linked.save({useObjectStreams:false});
+const linkedResult=await editPdf(linkedInput,[{page:0,find:'Changed',replace:'Linked'}]);
+assert.equal(linkedResult.applied[0].count,1,JSON.stringify(linkedResult.applied));
+assert.equal(await verifyPdfBytes(linkedResult.bytes),true);
+const linkedOutput=await PDFDocument.load(linkedResult.bytes);
+const linkedRoot=linkedOutput.context.trailerInfo.Root;
+assert.equal(linkedRoot.generationNumber,0);
+const custom=linkedOutput.getPage(0).node.get(N('TestCatalogReference'));
+assert.equal(custom.get(N('Nested')).get(0).tag,linkedRoot.tag);
+assert.equal(linkedOutput.context.lookup(nonzero),undefined);
+console.log('PASS: incremental catalog, generation-zero export, linked references, metadata, added text, repeated edit, invalid xref rejection.');
