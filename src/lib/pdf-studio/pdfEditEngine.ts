@@ -1272,16 +1272,48 @@ interface FormMatch {
   matrix: FormMatrix; clips: FormClip[];
 }
 interface FormSearch { matches: FormMatch[]; complete: boolean; }
+interface FormTextProbe {
+  index:number; str:string; transform:number[]; width:number; height:number;
+  hidden:number; visible:number; uncertain:boolean;
+}
+function probeSameOrigin(a:FormTextProbe,b:FormTextProbe):boolean{
+  return Math.abs(a.transform[4]-b.transform[4])<=0.75 &&
+    Math.abs(a.transform[5]-b.transform[5])<=0.75 &&
+    a.transform.slice(0,4).every((v,i)=>Math.abs(v-b.transform[i])<=Math.max(0.5,Math.abs(v)*0.035));
+}
+function inspectFormProbe(probe:FormTextProbe,run:TextRun,enc:FontEncoder,matrix:FormMatrix,clips:FormClip[]){
+  const w=enc.width(run.text,run.size);
+  const t=[matrix[0]*run.size,matrix[1]*run.size,matrix[2]*run.size,matrix[3]*run.size,matrix[4],matrix[5]];
+  const transformedWidth=w*Math.hypot(matrix[0],matrix[1]);
+  if(!t.every((v,i)=>Math.abs(v-probe.transform[i])<= (i>=4?0.75:Math.max(0.5,Math.abs(v)*0.035))))return;
+  if(!Number.isFinite(w)||w<=0||Math.abs(transformedWidth-probe.width)>Math.max(1.5,probe.width*0.06)){probe.uncertain=true;return;}
+  // Use an intentionally generous glyph envelope. Suppress only text whose
+  // entire envelope is outside a proven rectangular clipping region.
+  const pad=run.size*0.25;
+  const corners=[formPoint(matrix,-pad,-run.size*0.65),formPoint(matrix,w+pad,-run.size*0.65),
+    formPoint(matrix,-pad,run.size*1.35),formPoint(matrix,w+pad,run.size*1.35)];
+  for(const clip of clips){
+    const local=corners.map(p=>formInversePoint(clip.matrix,p));
+    if(local.some(p=>!p)){probe.uncertain=true;return;}
+    const points=local as FormPoint[];
+    const [x0,y0,x1,y1]=clip.box;
+    if(points.every(p=>p.x<Math.min(x0,x1))||points.every(p=>p.x>Math.max(x0,x1))||
+       points.every(p=>p.y<Math.min(y0,y1))||points.every(p=>p.y>Math.max(y0,y1))){probe.hidden++;return;}
+  }
+  if(formInside(formPoint(matrix,w/2,run.size*0.35),clips))probe.visible++;
+  else probe.uncertain=true;
+}
 
 // Inspect actual Do invocations, not just resource dictionary entries. The
 // point is in PDF user space, independent of viewer zoom/scroll and page rotation.
 // Reject unsupported clipping and ambiguous overlapping matches rather than
 // editing a shared object or guessing an occurrence.
 async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
-  scratch:PDFDocument, scratchFonts:Map<string,any>, log:(s:string)=>void):Promise<FormSearch> {
+  scratch:PDFDocument, scratchFonts:Map<string,any>, log:(s:string)=>void, probes?:Map<string,FormTextProbe[]>):Promise<FormSearch> {
   const result:FormSearch={matches:[],complete:true};
-  if (!edit.position || !Number.isFinite(edit.position.x) || !Number.isFinite(edit.position.y)) return result;
-  const point=edit.position, ctx=doc.context;
+  if (!probes && (!edit.position || !Number.isFinite(edit.position.x) || !Number.isFinite(edit.position.y))) return result;
+  const point=edit.position??{x:0,y:0}, ctx=doc.context;
+  const uncertain=(text:string)=>{if(probes)for(const probe of probes.get(text)??[])probe.uncertain=true;};
   const root:FormScope={content:pageContent(page),resources:page.node.Resources()};
   let visited=0;
   const encCache=new Map<any,Record<string,FontEncoder>>();
@@ -1297,13 +1329,24 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
     const runsByStart=new Map<number,TextRun>();
     // Only one simple show, or a single string + compensation TJ generated
     // by this engine. Other types of text in a form remain unsupported.
-    if (depth>0) for (const run of buildRuns(scope.content,encoders)) {
-      if (!run.simpleSpacing || !run.font || !run.text.includes(edit.find)) continue;
+    if (depth>0 || probes) for (const run of buildRuns(scope.content,encoders)) {
+      if(probes && !probes.has(run.text)){
+        // PDF.js can split a show into multiple items. Do not infer the
+        // visibility of an item using an unsupported partial match.
+        for(const text of probes.keys())if(run.text.includes(text))uncertain(text);
+        continue;
+      }
+      if(!probes&&!run.text.includes(edit.find))continue;
+      if (!run.simpleSpacing || !run.font) {uncertain(run.text);continue;}
       const show=tokenizeContent(scope.content.slice(run.revStart,run.revEnd));
-      if (show.length!==2) continue;
+      if (show.length!==2){uncertain(run.text);continue;}
       if (show[1].value==='Tj' && show[0].bytes ||
           show[1].value==='TJ' && show[0].items?.length===2 &&
-          show[0].items[0].bytes && show[0].items[1].t==='num') runsByStart.set(run.revStart,run);
+          show[0].items[0].bytes && show[0].items[1].t==='num') {
+        // Direct-page text is not part of this filter: keep ambiguous items.
+        if(depth===0){uncertain(run.text);continue;}
+        runsByStart.set(run.revStart,run);
+      }else uncertain(run.text);
     }
     let ctm=initial, clips=initialClips, known=true;
     let inText=false, tm=FORM_IDENTITY, line=FORM_IDENTITY, textPositionKnown=false, leading=0, rise=0, renderMode=0;
@@ -1328,7 +1371,7 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
       if(op && /^(n|S|s|f|F|f\*|B|B\*|b|b\*)$/.test(op)){pathParts=0;rectangle=null;continue;}
       if(op==='Do'){
         const call=tokens[i-1];if(call?.t!=='name')continue;
-        if(!formInside(point,clips))continue;
+        if(!probes&&!formInside(point,clips))continue;
         const xobjects=scope.resources?.get(formName('XObject'));
         const dict=xobjects?ctx.lookup(xobjects):null;
         if (!(dict instanceof PDFDict)) { if (xobjects) result.complete=false; continue; }
@@ -1342,7 +1385,7 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
         if(!bbox||!matrix){result.complete=false;continue;}
         const transform=formMultiply(ctm,matrix as FormMatrix);
         const childClips=[...clips,{matrix:transform,box:bbox as FormClip['box']}];
-        if(!formInside(point,childClips))continue;
+        if(!probes&&!formInside(point,childClips))continue;
         const res=stream.dict.get(formName('Resources'));
         try{
           await visit({content:latin1Decode(streamBytes(stream)),resources:res?ctx.lookup(res):scope.resources,stream,parent:scope,call},
@@ -1365,16 +1408,21 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
       }
       if(op==='Tj'||op==='TJ'){
         const run=runsByStart.get(tokens[i-1]?.start);
-        if(run && known && textPositionKnown && rise===0 && (renderMode===0||renderMode===1||renderMode===2) && formInside(point,clips)){
+        if(run && known && textPositionKnown && rise===0 && (renderMode===0||renderMode===1||renderMode===2) && (probes||formInside(point,clips))){
           const enc=encoders[run.font!], matrix=formMultiply(ctm,tm);
-          const local=formInversePoint(matrix,point);
-          if(enc && local && local.y>=-run.size*0.45 && local.y<=run.size*1.15 && run.size>0){
-            for(const index of indexAll(run.text,edit.find)){
-              const x=enc.width(run.text.slice(0,index),run.size), w=enc.width(edit.find,run.size);
-              if(local.x>=x-run.size*0.12 && local.x<=x+w+run.size*0.12)result.matches.push({scope,run,enc,index,matrix,clips});
+          if(probes){
+            if(enc&&run.size>0)for(const probe of probes.get(run.text)??[])inspectFormProbe(probe,run,enc,matrix,clips);
+            else uncertain(run.text);
+          }else{
+            const local=formInversePoint(matrix,point);
+            if(enc && local && local.y>=-run.size*0.45 && local.y<=run.size*1.15 && run.size>0){
+              for(const index of indexAll(run.text,edit.find)){
+                const x=enc.width(run.text.slice(0,index),run.size), w=enc.width(edit.find,run.size);
+                if(local.x>=x-run.size*0.12 && local.x<=x+w+run.size*0.12)result.matches.push({scope,run,enc,index,matrix,clips});
+              }
             }
           }
-        }
+        }else if(run)uncertain(run.text);
         // Do not infer the cursor after arbitrary text-show operators. A
         // subsequent explicit positioning operator can establish it again.
         textPositionKnown=false;
@@ -1383,6 +1431,55 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
   }
   await visit(root,FORM_IDENTITY,[rootClip],new Set(),0);
   return result;
+}
+
+// PDF.js may extract text from *outside* a Form's BBox. When a reused
+// form is edited, such hidden text can sit exactly on top of the new text in
+// the transparent selection layer. Filter only overlaps that we can prove
+// are wholly clipped; do not alter the PDF, its render, or its other pages.
+export async function filterClippedFormTextItems<T>(srcBytes:Uint8Array,pageIndex:number,items:readonly T[]):Promise<T[]>{
+  if(items.length>3000)return [...items];
+  const all:FormTextProbe[]=[];
+  items.forEach((value,index)=>{
+    const item=value as unknown as Partial<FormTextProbe>;
+    if(typeof item.str==='string'&&item.str.trim()&&Array.isArray(item.transform)&&item.transform.length===6&&
+      item.transform.every(Number.isFinite)&&typeof item.width==='number'&&item.width>0&&typeof item.height==='number'){
+      all.push({index,str:item.str,transform:item.transform,width:item.width,height:item.height,hidden:0,visible:0,uncertain:false});
+    }
+  });
+  const overlaps=new Set<FormTextProbe>();
+  const ordered=[...all].sort((a,b)=>a.transform[4]-b.transform[4]);
+  for(let i=0;i<ordered.length;i++){
+    for(let j=i+1;j<ordered.length&&ordered[j].transform[4]-ordered[i].transform[4]<=0.75;j++){
+      if(probeSameOrigin(ordered[i],ordered[j])){overlaps.add(ordered[i]);overlaps.add(ordered[j]);}
+    }
+  }
+  if(!overlaps.size||overlaps.size>250)return [...items];
+  const probes=new Map<string,FormTextProbe[]>();
+  for(const probe of overlaps){const group=probes.get(probe.str)??[];group.push(probe);probes.set(probe.str,group);}
+  try{
+    const doc=await PDFDocument.load(srcBytes,{ignoreEncryption:true,updateMetadata:false});
+    doc.registerFontkit(fontkit);
+    const page=doc.getPages()[pageIndex];
+    if(!page?.node.Resources()?.get(formName('XObject')))return [...items];
+    const search=await findFormMatches(doc,page,{find:'',replace:''},await PDFDocument.create(),new Map(),()=>{},probes);
+    if(!search.complete)return [...items];
+    const hidden=new Set<number>();
+    for(const group of probes.values()){
+      const kept:FormTextProbe[]=[];
+      for(const probe of group.sort((a,b)=>a.index-b.index)){
+        if(probe.uncertain||!probe.hidden)continue;
+        if(!probe.visible){hidden.add(probe.index);continue;}
+        // One visible and one or more clipped identical copies at the same
+        // position: keep one identical selection item, not two.
+        if(probe.visible===1){
+          if(kept.some(other=>probeSameOrigin(other,probe)&&other.visible===1))hidden.add(probe.index);
+          else kept.push(probe);
+        }
+      }
+    }
+    return items.filter((_,index)=>!hidden.has(index));
+  }catch{return [...items];}
 }
 
 function formCloneStream(ctx:any, original:PDFRawStream, content:string, resources:any):PDFRawStream{
@@ -1779,6 +1876,7 @@ export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
     return false;
   }
 }
+
 
 
 
