@@ -1,0 +1,37 @@
+// Run from the repository root with Node 22.13+:
+// node --experimental-strip-types tests/pdf-studio-feasibility/regression-spacing.mjs
+import assert from 'node:assert/strict';
+import {PDFDocument,PDFName,StandardFonts,decodePDFRawStream} from 'pdf-lib';
+import {editPdf,verifyPdfBytes} from '../../src/lib/pdf-studio/pdfEditEngine.ts';
+const N=PDFName.of,doc=await PDFDocument.create(),ctx=doc.context;
+const simple=await doc.embedFont(StandardFonts.Helvetica);
+const cmap=ctx.register(ctx.flateStream('begincmap\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n3 beginbfchar\n<0001> <0020>\n<0002> <0042>\n<0003> <0043>\nendbfchar\nendcmap'));
+const descendant=ctx.register(ctx.obj({Type:'Font',Subtype:'CIDFontType2',BaseFont:'ArialMT',CIDSystemInfo:{Registry:'Adobe',Ordering:'Identity',Supplement:0},DW:500,W:[1,[330]],CIDToGIDMap:'Identity'}));
+const cid=ctx.register(ctx.obj({Type:'Font',Subtype:'Type0',BaseFont:'ArialMT',Encoding:'Identity-H',DescendantFonts:[descendant],ToUnicode:cmap}));
+const fixture='BT /F1 12 Tf 40 700 Td [ (Address 123) 335 ] TJ /CID 12 Tf [ <000100020003> 4112 ] TJ /F1 12 Tf 140 0 Td (Control) Tj ET';
+const add=body=>{
+ const p=doc.addPage([600,800]);
+ p.node.set(N('Resources'),ctx.obj({Font:{F1:simple.ref,CID:cid}}));
+ p.node.set(N('Contents'),ctx.register(ctx.flateStream(body)));
+};
+add(fixture);
+add(fixture+'\n'+fixture); // ambiguous
+add(fixture.replace('335','0')); // already separated
+add(fixture.replace('/CID 12 Tf','0 -20 Td /CID 12 Tf')); // different line
+const original=await doc.save({useObjectStreams:false});
+const read=async(bytes,page)=>{
+ const d=await PDFDocument.load(bytes);return Buffer.from(decodePDFRawStream(d.getPage(page).node.Contents()).decode()).toString('latin1');
+};
+const result=await editPdf(original,[{page:0,find:'123BC',replace:'123 BC'}]);
+assert.equal(result.applied[0].count,1,JSON.stringify(result.applied));
+assert.ok(await verifyPdfBytes(result.bytes));
+const text=await read(result.bytes,0);
+assert.match(text,/\[ <4164647265737320313233> 0 \] TJ \/CID 12 Tf \[ <000100020003> 4447 \] TJ/);
+assert.match(text,/140 0 Td \(Control\) Tj/);
+for(let page=1;page<4;page++){
+ const rejected=await editPdf(original,[{page,find:'123BC',replace:'123 BC'}]);assert.equal(rejected.applied[0].count,0);
+ assert.equal(await read(rejected.bytes,page),await read(original,page));
+}
+const other=await editPdf(original,[{page:0,find:'123BC',replace:'124 BC'}]);
+assert.equal(other.applied[0].count,0);
+console.log('PASS: existing clipped separator restored, glyph bytes and following cursor preserved, ambiguity/other edits rejected.');
