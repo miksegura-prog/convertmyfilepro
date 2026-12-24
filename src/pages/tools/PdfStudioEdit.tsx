@@ -10,6 +10,7 @@ import {
   addTextToPdf,
   verifyPdfBytes,
   checkEditOverflow,
+  filterClippedFormTextItems,
   type AddedText,
   type AddedTextFont,
   type OverflowInfo,
@@ -385,6 +386,10 @@ const PdfStudioEdit: React.FC = () => {
       if (cancelled || seq !== renderSeqRef.current) return;
       const textContent = await page.getTextContent();
       if (cancelled || seq !== renderSeqRef.current) return;
+      // PDF.js may expose text outside a nested Form's clip. Only remove
+      // confirmed hidden overlaps from the selection layer, never the PDF.
+      if (bytes) textContent.items = await filterClippedFormTextItems(bytes, pageNum - 1, textContent.items);
+      if (cancelled || seq !== renderSeqRef.current) return;
       // La capa de texto de PDF.js se dimensiona y posiciona con estas variables
       // (misma escala y origen de coordenadas que el canvas).
       textLayer.style.setProperty('--total-scale-factor', String(viewport.scale));
@@ -404,7 +409,7 @@ const PdfStudioEdit: React.FC = () => {
     });
 
     return () => { cancelled = true; };
-  }, [docVersion, pageNum, zoom]);
+  }, [docVersion, pageNum, zoom, bytes]);
 
   // Destruye el documento PDF.js al desmontar.
   useEffect(
