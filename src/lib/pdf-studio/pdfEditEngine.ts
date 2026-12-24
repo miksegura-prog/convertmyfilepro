@@ -6,7 +6,7 @@
 // `[ nuevo ajuste ] TJ`, conservando la posición del resto de la línea mediante la
 // compensación de ancho. No usa rectángulos blancos ni superposiciones.
 import {
-  PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream,
+  PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, PDFObject, PDFRef, PDFStream,
   StandardFonts, decodePDFRawStream, rgb,
 } from 'pdf-lib';
 import * as fontkitNs from '@pdf-lib/fontkit';
@@ -1445,6 +1445,102 @@ function commitFormMatch(doc:PDFDocument,page:any,match:FormMatch,edit:PdfEdit):
   return {fontFallback};
 }
 
+/* -------- Export compatibility: incremental PDFs and reused object numbers -------- */
+// pdf-lib parses earlier revisions of incrementally saved PDFs as well as
+// the current revision. Its classic xref writer expects one indirect object
+// per object number. Two generations of one number corrupt the xref offsets
+// for all subsequent objects, even though a tolerant reader may recover.
+function removeObsoleteGenerations(doc: PDFDocument): void {
+  const ctx=doc.context;
+  const byNumber=new Map<number, PDFRef[]>();
+  for (const [ref] of ctx.enumerateIndirectObjects()) {
+    const group=byNumber.get(ref.objectNumber)??[];
+    group.push(ref);byNumber.set(ref.objectNumber,group);
+  }
+  const duplicates=[...byNumber.values()].filter(group=>group.length>1);
+  if (!duplicates.length) return;
+
+  // Determine which generations are actually live in the current revision,
+  // starting from every current trailer entry (catalog, metadata, etc.).
+  // Do not guess from the numerically largest generation; the current trailer
+  // and reachable graph are the authority. Never delete a referenced object.
+  const seen=new Set<PDFObject>(), reachable=new Set<string>();
+  const pending: unknown[]=Object.values(ctx.trailerInfo);
+  while (pending.length) {
+    const item=pending.pop();
+    if (!(item instanceof PDFObject) || seen.has(item)) continue;
+    seen.add(item);
+    if (item instanceof PDFRef) {
+      reachable.add(item.tag);
+      const target=ctx.lookup(item);
+      if (target) pending.push(target);
+    } else if (item instanceof PDFStream) {
+      pending.push(item.dict);
+    } else if (item instanceof PDFDict) {
+      for (const [,value] of item.entries()) pending.push(value);
+    } else if (item instanceof PDFArray) {
+      for (const value of item.asArray()) pending.push(value);
+    }
+  }
+  for(const group of duplicates){
+    const live=group.filter(ref=>reachable.has(ref.tag));
+    if(live.length>1) throw new Error('No se puede guardar el PDF: varias generaciones activas del mismo objeto');
+    const keep=live[0]??group.reduce((a,b)=>a.generationNumber>b.generationNumber?a:b);
+    for(const ref of group) if(ref!==keep) ctx.delete(ref);
+  }
+}
+
+// We deliberately serialize with a classic xref table. Check every active
+// entry against the exact object header, including the root generation;
+// parsing alone is insufficient because PDF libraries silently repair xrefs.
+function hasValidExportXref(bytes: Uint8Array): boolean {
+  const tail=latin1Decode(bytes.subarray(Math.max(0,bytes.length-2048)));
+  const match=tail.match(/startxref\s+(\d+)\s+%%EOF\s*$/);
+  if(!match)return false;
+  const offset=Number(match[1]);
+  if(!Number.isSafeInteger(offset)||offset<=0||offset>=bytes.length)return false;
+  const xref=latin1Decode(bytes.subarray(offset));
+  if(!xref.startsWith('xref\n')&&!xref.startsWith('xref\r\n'))return false;
+  const trailerIndex=xref.indexOf('trailer');
+  if(trailerIndex<0)return false;
+  const lines=xref.slice(0,trailerIndex).trimEnd().split(/\r?\n/);
+  const entries=new Map<number,number>();
+  const seenNumbers=new Set<number>();
+  for(let i=1;i<lines.length;){
+    const section=lines[i++].trim().match(/^(\d+)\s+(\d+)$/);
+    if(!section)return false;
+    const start=Number(section[1]),count=Number(section[2]);
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(count)||count<=0||count>lines.length-i)return false;
+    for(let n=0;n<count;n++){
+      const objectNumber=start+n;
+      if(seenNumbers.has(objectNumber))return false;
+      seenNumbers.add(objectNumber);
+      const entry=lines[i++].trim().match(/^(\d{10})\s+(\d{5})\s+([nf])$/);
+      if(!entry)return false;
+      if(entry[3]==='f')continue;
+      const pos=Number(entry[1]),gen=Number(entry[2]);
+      if(pos<=0||pos>=offset||objectNumber===0)return false;
+      const header=latin1Decode(bytes.subarray(pos,Math.min(pos+80,offset)));
+      const actual=header.match(/^(\d+)\s+(\d+)\s+obj(?:\s|$)/);
+      if(!actual||Number(actual[1])!==objectNumber||Number(actual[2])!==gen)return false;
+      entries.set(objectNumber,gen);
+    }
+  }
+  const trailer=xref.slice(trailerIndex);
+  const root=trailer.match(/\/Root\s+(\d+)\s+(\d+)\s+R\b/);
+  const size=trailer.match(/\/Size\s+(\d+)\b/);
+  if(!root||!size||entries.get(Number(root[1]))!==Number(root[2]))return false;
+  const declared=Number(size[1]);
+  return Number.isSafeInteger(declared)&&declared>0&&[...seenNumbers].every(num=>num<declared);
+}
+
+async function saveEditedPdf(doc: PDFDocument): Promise<Uint8Array> {
+  removeObsoleteGenerations(doc);
+  const bytes=await doc.save({useObjectStreams:false,addDefaultPage:false});
+  if(!hasValidExportXref(bytes))throw new Error('No se pudo verificar la tabla de referencias del PDF editado');
+  return bytes;
+}
+
 /* ---------------- API ---------------- */
 export async function editPdf(
   srcBytes: Uint8Array,
@@ -1533,7 +1629,7 @@ export async function editPdf(
     }
   }
 
-  const bytes = await doc.save({ useObjectStreams: false, addDefaultPage: false });
+  const bytes = await saveEditedPdf(doc);
   return { bytes, applied };
 }
 
@@ -1612,17 +1708,21 @@ export async function addTextToPdf(
     added++;
     log(`- texto añadido en página ${t.page + 1} (${fmtNum(t.x)}, ${fmtNum(t.y)})`); // sin contenido del PDF
   }
-  const bytes = await doc.save({ useObjectStreams: false, addDefaultPage: false });
+  const bytes = await saveEditedPdf(doc);
   return { bytes, added };
 }
 
 export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
   try {
-    await PDFDocument.load(srcBytes, { ignoreEncryption: true });
-    return true;
+    if (!hasValidExportXref(srcBytes)) return false;
+    const doc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+    const root=doc.context.trailerInfo.Root;
+    const catalog=root?doc.context.lookup(root):null;
+    return catalog instanceof PDFDict && catalog.get(PDFName.of('Type'))===PDFName.of('Catalog') && !!catalog.get(PDFName.of('Pages'));
   } catch {
     return false;
   }
 }
+
 
 
