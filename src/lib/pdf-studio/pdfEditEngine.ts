@@ -6,7 +6,7 @@
 // `[ nuevo ajuste ] TJ`, conservando la posición del resto de la línea mediante la
 // compensación de ancho. No usa rectángulos blancos ni superposiciones.
 import {
-  PDFDocument, PDFName, PDFArray, PDFRawStream,
+  PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream,
   StandardFonts, decodePDFRawStream, rgb,
 } from 'pdf-lib';
 import * as fontkitNs from '@pdf-lib/fontkit';
@@ -1331,7 +1331,8 @@ async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
         if(!formInside(point,clips))continue;
         const xobjects=scope.resources?.get(formName('XObject'));
         const dict=xobjects?ctx.lookup(xobjects):null;
-        const ref=dict?.get(formName(call.value!));
+        if (!(dict instanceof PDFDict)) { if (xobjects) result.complete=false; continue; }
+        const ref=dict.get(formName(call.value!));
         const stream=ref?ctx.lookup(ref):null;
         if(!(stream instanceof PDFRawStream)||nameOf(stream.dict.get(formName('Subtype')))!=='Form')continue;
         if(!known||ancestors.has(stream)){result.complete=false;continue;}
@@ -1417,7 +1418,7 @@ function commitFormMatch(doc:PDFDocument,page:any,match:FormMatch,edit:PdfEdit):
     const font=doc.embedStandardFont(family),encoded=font.encodeText(edit.replace).toString();
     newAdvance=font.widthOfTextAtSize(edit.replace,run.size);
     const old=resources.get(formName('Font'));
-    const fonts=old?ctx.lookup(old).clone(ctx):ctx.obj({});
+    const fonts=old?ctx.lookup(old,PDFDict).clone(ctx):ctx.obj({});
     const key=fonts.uniqueKey('PdfStudioReplacement'); fonts.set(key,font.ref);
     resources.set(formName('Font'),fonts);
     replacement=`${key} ${run.size} Tf ${encoded} Tj /${run.font} ${run.size} Tf [ ${fmtNum((newAdvance-run.endOff)*1000/run.size)} ] TJ`;
@@ -1434,7 +1435,7 @@ function commitFormMatch(doc:PDFDocument,page:any,match:FormMatch,edit:PdfEdit):
     scope=scope.parent;
     resources=scope.resources.clone(ctx);
     const old=resources.get(formName('XObject'));
-    const xobjects=old?ctx.lookup(old).clone(ctx):ctx.obj({});
+    const xobjects=old?ctx.lookup(old,PDFDict).clone(ctx):ctx.obj({});
     const key=xobjects.uniqueKey('PdfStudioForm');
     xobjects.set(key,ref);resources.set(formName('XObject'),xobjects);
     content=scope.content.slice(0,call.start)+key.toString()+scope.content.slice(call.end);
