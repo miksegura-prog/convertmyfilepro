@@ -476,6 +476,7 @@
       "errors": {
         "notFound": "The text was not found with the expected encoding. It may be split into several internal chunks or use an unsupported font.",
         "ambiguousSelection": "This text appears more than once and the selection could not be identified safely. Select some adjacent text and try again.",
+        "formOverflow": "The replacement exceeds the visible area of the block. Try shorter text.",
         "subsetGlyph": "The embedded font is a subset and does not include the glyph \"{{glyph}}\": only characters already present in the document can be used.",
         "winAnsi": "The character \"{{glyph}}\" is not representable in that font's encoding.",
         "pageMissing": "The given page does not exist in the document.",

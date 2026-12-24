@@ -6,7 +6,7 @@
 // `[ nuevo ajuste ] TJ`, conservando la posición del resto de la línea mediante la
 // compensación de ancho. No usa rectángulos blancos ni superposiciones.
 import {
-  PDFDocument, PDFName, PDFArray, PDFRawStream,
+  PDFDocument, PDFName, PDFArray, PDFDict, PDFRawStream, PDFObject, PDFRef, PDFStream,
   StandardFonts, decodePDFRawStream, rgb,
 } from 'pdf-lib';
 import * as fontkitNs from '@pdf-lib/fontkit';
@@ -593,7 +593,6 @@ async function buildPageEncoders(
   scratchFonts: Map<string, any>,
   log: (s: string) => void,
 ): Promise<Record<string, FontEncoder>> {
-  const encoders: Record<string, FontEncoder> = {};
   const ctx = page.node.context;
   let res: any = null;
   let node: any = page.node;
@@ -603,6 +602,12 @@ async function buildPageEncoders(
     const parent = node.get(PDFName.of('Parent'));
     node = parent ? ctx.lookup(parent) : null;
   }
+  return buildResourceEncoders(ctx, res, scratch, scratchFonts, log);
+}
+
+async function buildResourceEncoders(ctx: any, res: any, scratch: PDFDocument,
+  scratchFonts: Map<string, any>, log: (s: string) => void): Promise<Record<string, FontEncoder>> {
+  const encoders: Record<string, FontEncoder> = {};
   if (!res || typeof res.get !== 'function') return encoders;
   const fval = res.get(PDFName.of('Font'));
   const fonts = fval ? ctx.lookup(fval) : null;
@@ -777,6 +782,7 @@ interface PdfEdit {
   find: string;
   replace: string;
   occ?: number; // índice de la aparición a sustituir (0 = primera de la página)
+  position?: { x: number; y: number }; // PDF user-space position of the selection
 }
 
 // Derecha: se avisa si el final estimado del run supera `pageWidth - margin`.
@@ -796,6 +802,7 @@ export interface EditResult {
   replace: string;
   count: number;
   fontFallback?: boolean; // la sustitución usa una fuente estándar compatible
+  positionMatched?: boolean; // selected Form placement uniquely matched by position
   found: number; // apariciones detectadas de `find` en la página
   error: string | null;
   warning: string | null; // aviso de desbordamiento (si lo hubo)
@@ -1222,6 +1229,471 @@ function computeRunOverflow(
   return null;
 }
 
+/* -------- Form XObject placement editing (conservative, position based) -------- */
+type FormMatrix = [number, number, number, number, number, number];
+type FormPoint = { x: number; y: number };
+type FormClip = { matrix: FormMatrix; box: [number, number, number, number] };
+const FORM_IDENTITY: FormMatrix = [1, 0, 0, 1, 0, 0];
+const formName = (n: string) => PDFName.of(n);
+function formMultiply(a: FormMatrix, b: FormMatrix): FormMatrix {
+  return [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1],
+    a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3],
+    a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+}
+function formPoint(m: FormMatrix, x: number, y: number): FormPoint {
+  return {x:m[0]*x+m[2]*y+m[4], y:m[1]*x+m[3]*y+m[5]};
+}
+function formInversePoint(m: FormMatrix, p: FormPoint): FormPoint | null {
+  const det=m[0]*m[3]-m[1]*m[2];
+  if (!Number.isFinite(det) || Math.abs(det)<1e-10) return null;
+  const x=p.x-m[4], y=p.y-m[5];
+  return {x:(m[3]*x-m[2]*y)/det,y:(-m[1]*x+m[0]*y)/det};
+}
+function formInside(p: FormPoint, clips: FormClip[], tolerance=0): boolean {
+  return clips.every(({matrix,box}) => {
+    const local=formInversePoint(matrix,p);
+    return !!local && local.x>=Math.min(box[0],box[2])-tolerance &&
+      local.x<=Math.max(box[0],box[2])+tolerance && local.y>=Math.min(box[1],box[3])-tolerance &&
+      local.y<=Math.max(box[1],box[3])+tolerance;
+  });
+}
+function formNumbers(ctx:any, value:any, length:number): number[] | null {
+  const arr=value ? ctx.lookup(value) : null;
+  if (!(arr instanceof PDFArray) || arr.size()!==length) return null;
+  const numbers=arr.asArray().map((v:any)=>ctx.lookup(v)?.asNumber?.());
+  return numbers.every((v:any)=>typeof v==='number' && Number.isFinite(v)) ? numbers : null;
+}
+interface FormScope {
+  content: string; resources: any; stream?: PDFRawStream;
+  parent?: FormScope; call?: Tok;
+}
+interface FormMatch {
+  scope: FormScope; run: TextRun; enc: FontEncoder; index: number;
+  matrix: FormMatrix; clips: FormClip[];
+}
+interface FormSearch { matches: FormMatch[]; complete: boolean; }
+interface FormTextProbe {
+  index:number; str:string; transform:number[]; width:number; height:number;
+  hidden:number; visible:number; uncertain:boolean;
+}
+function probeSameOrigin(a:FormTextProbe,b:FormTextProbe):boolean{
+  return Math.abs(a.transform[4]-b.transform[4])<=0.75 &&
+    Math.abs(a.transform[5]-b.transform[5])<=0.75 &&
+    a.transform.slice(0,4).every((v,i)=>Math.abs(v-b.transform[i])<=Math.max(0.5,Math.abs(v)*0.035));
+}
+function inspectFormProbe(probe:FormTextProbe,run:TextRun,enc:FontEncoder,matrix:FormMatrix,clips:FormClip[]){
+  const w=enc.width(run.text,run.size);
+  const t=[matrix[0]*run.size,matrix[1]*run.size,matrix[2]*run.size,matrix[3]*run.size,matrix[4],matrix[5]];
+  const transformedWidth=w*Math.hypot(matrix[0],matrix[1]);
+  if(!t.every((v,i)=>Math.abs(v-probe.transform[i])<= (i>=4?0.75:Math.max(0.5,Math.abs(v)*0.035))))return;
+  if(!Number.isFinite(w)||w<=0||Math.abs(transformedWidth-probe.width)>Math.max(1.5,probe.width*0.06)){probe.uncertain=true;return;}
+  // Use an intentionally generous glyph envelope. Suppress only text whose
+  // entire envelope is outside a proven rectangular clipping region.
+  const pad=run.size*0.25;
+  const corners=[formPoint(matrix,-pad,-run.size*0.65),formPoint(matrix,w+pad,-run.size*0.65),
+    formPoint(matrix,-pad,run.size*1.35),formPoint(matrix,w+pad,run.size*1.35)];
+  for(const clip of clips){
+    const local=corners.map(p=>formInversePoint(clip.matrix,p));
+    if(local.some(p=>!p)){probe.uncertain=true;return;}
+    const points=local as FormPoint[];
+    const [x0,y0,x1,y1]=clip.box;
+    if(points.every(p=>p.x<Math.min(x0,x1))||points.every(p=>p.x>Math.max(x0,x1))||
+       points.every(p=>p.y<Math.min(y0,y1))||points.every(p=>p.y>Math.max(y0,y1))){probe.hidden++;return;}
+  }
+  if(formInside(formPoint(matrix,w/2,run.size*0.35),clips))probe.visible++;
+  else probe.uncertain=true;
+}
+
+// Inspect actual Do invocations, not just resource dictionary entries. The
+// point is in PDF user space, independent of viewer zoom/scroll and page rotation.
+// Reject unsupported clipping and ambiguous overlapping matches rather than
+// editing a shared object or guessing an occurrence.
+async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
+  scratch:PDFDocument, scratchFonts:Map<string,any>, log:(s:string)=>void, probes?:Map<string,FormTextProbe[]>):Promise<FormSearch> {
+  const result:FormSearch={matches:[],complete:true};
+  if (!probes && (!edit.position || !Number.isFinite(edit.position.x) || !Number.isFinite(edit.position.y))) return result;
+  const point=edit.position??{x:0,y:0}, ctx=doc.context;
+  const uncertain=(text:string)=>{if(probes)for(const probe of probes.get(text)??[])probe.uncertain=true;};
+  const root:FormScope={content:pageContent(page),resources:page.node.Resources()};
+  let visited=0;
+  const encCache=new Map<any,Record<string,FontEncoder>>();
+  const crop=page.getCropBox();
+  const rootClip:FormClip={matrix:FORM_IDENTITY,box:[crop.x,crop.y,crop.x+crop.width,crop.y+crop.height]};
+  async function visit(scope:FormScope, initial:FormMatrix, initialClips:FormClip[], ancestors:Set<PDFRawStream>, depth:number) {
+    if (++visited>256 || depth>12 || scope.content.length>8_000_000) {result.complete=false;return;}
+    // The existing tokenizer does not parse inline image binary data safely.
+    if (/\bBI\s/.test(scope.content)) {result.complete=false;return;}
+    const tokens=tokenizeContent(scope.content);
+    let encoders=encCache.get(scope.resources);
+    if (!encoders) {encoders=await buildResourceEncoders(ctx,scope.resources,scratch,scratchFonts,log);encCache.set(scope.resources,encoders);}
+    const runsByStart=new Map<number,TextRun>();
+    // Only one simple show, or a single string + compensation TJ generated
+    // by this engine. Other types of text in a form remain unsupported.
+    if (depth>0 || probes) for (const run of buildRuns(scope.content,encoders)) {
+      if(probes && !probes.has(run.text)){
+        // PDF.js can split a show into multiple items. Do not infer the
+        // visibility of an item using an unsupported partial match.
+        for(const text of probes.keys())if(run.text.includes(text))uncertain(text);
+        continue;
+      }
+      if(!probes&&!run.text.includes(edit.find))continue;
+      if (!run.simpleSpacing || !run.font) {uncertain(run.text);continue;}
+      const show=tokenizeContent(scope.content.slice(run.revStart,run.revEnd));
+      if (show.length!==2){uncertain(run.text);continue;}
+      if (show[1].value==='Tj' && show[0].bytes ||
+          show[1].value==='TJ' && show[0].items?.length===2 &&
+          show[0].items[0].bytes && show[0].items[1].t==='num') {
+        // Direct-page text is not part of this filter: keep ambiguous items.
+        if(depth===0){uncertain(run.text);continue;}
+        runsByStart.set(run.revStart,run);
+      }else uncertain(run.text);
+    }
+    let ctm=initial, clips=initialClips, known=true;
+    let inText=false, tm=FORM_IDENTITY, line=FORM_IDENTITY, textPositionKnown=false, leading=0, rise=0, renderMode=0;
+    let rectangle:FormClip|null=null, pathParts=0;
+    const stack:{ctm:FormMatrix;clips:FormClip[];known:boolean;leading:number;rise:number;renderMode:number}[]=[];
+    const nums=(i:number,n:number):number[]|null=>{
+      const a=tokens.slice(i-n,i);
+      return a.length===n && a.every(t=>t.t==='num' && Number.isFinite(t.v)) ? a.map(t=>t.v!) : null;
+    };
+    for(let i=0;i<tokens.length;i++){
+      const token=tokens[i];if(token.t!=='op')continue;
+      const op=token.value;
+      if(op==='q'){stack.push({ctm,clips,known,leading,rise,renderMode});continue;}
+      if(op==='Q'){const prev=stack.pop();if(!prev){result.complete=false;return;}({ctm,clips,known,leading,rise,renderMode}=prev);continue;}
+      if(op==='cm'){const a=nums(i,6);if(a)ctm=formMultiply(ctm,a as FormMatrix);else known=false;continue;}
+      if(op==='re'){const a=nums(i,4);pathParts++;rectangle=a?{matrix:ctm,box:[a[0],a[1],a[0]+a[2],a[1]+a[3]]}:null;continue;}
+      if(op==='m'||op==='l'||op==='c'||op==='v'||op==='y'||op==='h'){pathParts++;continue;}
+      if(op==='W'||op==='W*'){
+        if(pathParts===1 && rectangle)clips=[...clips,rectangle];else known=false;
+        continue;
+      }
+      if(op && /^(n|S|s|f|F|f\*|B|B\*|b|b\*)$/.test(op)){pathParts=0;rectangle=null;continue;}
+      if(op==='Do'){
+        const call=tokens[i-1];if(call?.t!=='name')continue;
+        if(!probes&&!formInside(point,clips))continue;
+        const xobjects=scope.resources?.get(formName('XObject'));
+        const dict=xobjects?ctx.lookup(xobjects):null;
+        if (!(dict instanceof PDFDict)) { if (xobjects) result.complete=false; continue; }
+        const ref=dict.get(formName(call.value!));
+        const stream=ref?ctx.lookup(ref):null;
+        if(!(stream instanceof PDFRawStream)||nameOf(stream.dict.get(formName('Subtype')))!=='Form')continue;
+        if(!known||ancestors.has(stream)){result.complete=false;continue;}
+        const bbox=formNumbers(ctx,stream.dict.get(formName('BBox')),4);
+        const matrixRef=stream.dict.get(formName('Matrix'));
+        const matrix=matrixRef?formNumbers(ctx,matrixRef,6):FORM_IDENTITY;
+        if(!bbox||!matrix){result.complete=false;continue;}
+        const transform=formMultiply(ctm,matrix as FormMatrix);
+        const childClips=[...clips,{matrix:transform,box:bbox as FormClip['box']}];
+        if(!probes&&!formInside(point,childClips))continue;
+        const res=stream.dict.get(formName('Resources'));
+        try{
+          await visit({content:latin1Decode(streamBytes(stream)),resources:res?ctx.lookup(res):scope.resources,stream,parent:scope,call},
+            transform,childClips,new Set([...ancestors,stream]),depth+1);
+        }catch{result.complete=false;}
+        continue;
+      }
+      if(op==='BT'){inText=true;tm=line=FORM_IDENTITY;textPositionKnown=true;continue;}
+      if(op==='ET'){inText=false;continue;}
+      if(!inText)continue;
+      if(op==='Tm'){const a=nums(i,6);textPositionKnown=!!a;if(a)tm=line=a as FormMatrix;continue;}
+      if(op==='TL'){leading=nums(i,1)?.[0]??0;continue;}
+      if(op==='Ts'){rise=nums(i,1)?.[0]??0;continue;}
+      if(op==='Tr'){renderMode=nums(i,1)?.[0]??0;continue;}
+      if(op==='Td'||op==='TD'||op==='T*'){
+        const a=op==='T*'?[0,-leading]:nums(i,2);
+        if(a){if(op==='TD')leading=-a[1];tm=line=formMultiply(line,[1,0,0,1,a[0],a[1]]);textPositionKnown=true;}
+        else textPositionKnown=false;
+        continue;
+      }
+      if(op==='Tj'||op==='TJ'){
+        const run=runsByStart.get(tokens[i-1]?.start);
+        if(run && known && textPositionKnown && rise===0 && (renderMode===0||renderMode===1||renderMode===2) && (probes||formInside(point,clips))){
+          const enc=encoders[run.font!], matrix=formMultiply(ctm,tm);
+          if(probes){
+            if(enc&&run.size>0)for(const probe of probes.get(run.text)??[])inspectFormProbe(probe,run,enc,matrix,clips);
+            else uncertain(run.text);
+          }else{
+            const local=formInversePoint(matrix,point);
+            if(enc && local && local.y>=-run.size*0.45 && local.y<=run.size*1.15 && run.size>0){
+              for(const index of indexAll(run.text,edit.find)){
+                const x=enc.width(run.text.slice(0,index),run.size), w=enc.width(edit.find,run.size);
+                if(local.x>=x-run.size*0.12 && local.x<=x+w+run.size*0.12)result.matches.push({scope,run,enc,index,matrix,clips});
+              }
+            }
+          }
+        }else if(run)uncertain(run.text);
+        // Do not infer the cursor after arbitrary text-show operators. A
+        // subsequent explicit positioning operator can establish it again.
+        textPositionKnown=false;
+      }
+    }
+  }
+  await visit(root,FORM_IDENTITY,[rootClip],new Set(),0);
+  return result;
+}
+
+// PDF.js may extract text from *outside* a Form's BBox. When a reused
+// form is edited, such hidden text can sit exactly on top of the new text in
+// the transparent selection layer. Filter only overlaps that we can prove
+// are wholly clipped; do not alter the PDF, its render, or its other pages.
+export async function filterClippedFormTextItems<T>(srcBytes:Uint8Array,pageIndex:number,items:readonly T[]):Promise<T[]>{
+  if(items.length>3000)return [...items];
+  const all:FormTextProbe[]=[];
+  items.forEach((value,index)=>{
+    const item=value as unknown as Partial<FormTextProbe>;
+    if(typeof item.str==='string'&&item.str.trim()&&Array.isArray(item.transform)&&item.transform.length===6&&
+      item.transform.every(Number.isFinite)&&typeof item.width==='number'&&item.width>0&&typeof item.height==='number'){
+      all.push({index,str:item.str,transform:item.transform,width:item.width,height:item.height,hidden:0,visible:0,uncertain:false});
+    }
+  });
+  const overlaps=new Set<FormTextProbe>();
+  const ordered=[...all].sort((a,b)=>a.transform[4]-b.transform[4]);
+  for(let i=0;i<ordered.length;i++){
+    for(let j=i+1;j<ordered.length&&ordered[j].transform[4]-ordered[i].transform[4]<=0.75;j++){
+      if(probeSameOrigin(ordered[i],ordered[j])){overlaps.add(ordered[i]);overlaps.add(ordered[j]);}
+    }
+  }
+  if(!overlaps.size||overlaps.size>250)return [...items];
+  const probes=new Map<string,FormTextProbe[]>();
+  for(const probe of overlaps){const group=probes.get(probe.str)??[];group.push(probe);probes.set(probe.str,group);}
+  try{
+    const doc=await PDFDocument.load(srcBytes,{ignoreEncryption:true,updateMetadata:false});
+    doc.registerFontkit(fontkit);
+    const page=doc.getPages()[pageIndex];
+    if(!page?.node.Resources()?.get(formName('XObject')))return [...items];
+    const search=await findFormMatches(doc,page,{find:'',replace:''},await PDFDocument.create(),new Map(),()=>{},probes);
+    if(!search.complete)return [...items];
+    const hidden=new Set<number>();
+    for(const group of probes.values()){
+      const kept:FormTextProbe[]=[];
+      for(const probe of group.sort((a,b)=>a.index-b.index)){
+        if(probe.uncertain||!probe.hidden)continue;
+        if(!probe.visible){hidden.add(probe.index);continue;}
+        // One visible and one or more clipped identical copies at the same
+        // position: keep one identical selection item, not two.
+        if(probe.visible===1){
+          if(kept.some(other=>probeSameOrigin(other,probe)&&other.visible===1))hidden.add(probe.index);
+          else kept.push(probe);
+        }
+      }
+    }
+    return items.filter((_,index)=>!hidden.has(index));
+  }catch{return [...items];}
+}
+
+function formCloneStream(ctx:any, original:PDFRawStream, content:string, resources:any):PDFRawStream{
+  const dict=original.dict.clone(ctx);
+  for(const key of ['Length','Filter','DecodeParms','DL'])dict.delete(formName(key));
+  const compressed=ctx.flateStream(latin1Encode(content));
+  dict.set(formName('Filter'),formName('FlateDecode'));
+  dict.set(formName('Resources'),resources);
+  return PDFRawStream.of(dict,compressed.getContents());
+}
+
+// Copy-on-write for the complete invocation path. A new resource name is
+// inserted only at the selected Do token, so even repeated uses of one name
+// in the same parent and references on other pages stay unchanged.
+function commitFormMatch(doc:PDFDocument,page:any,match:FormMatch,edit:PdfEdit):{fontFallback:boolean} {
+  const ctx=doc.context,{run,enc,index,matrix,clips}=match;
+  let scope=match.scope;
+  let resources=scope.resources.clone(ctx);
+  const newText=run.text.slice(0,index)+edit.replace+run.text.slice(index+edit.find.length);
+  let replacement:string, newAdvance:number, fontFallback=false;
+  try{
+    const bytes=enc.encode(newText);
+    newAdvance=enc.width(newText,run.size);
+    replacement=`[ <${bytesToHex(bytes)}> ${fmtNum((newAdvance-run.endOff)*1000/run.size)} ] TJ`;
+  }catch(err){
+    // Full-run substitution only, avoiding changes to neighbouring text
+    // when the original font has no replacement glyph.
+    const msg=String((err as Error)?.message||err);
+    if(index!==0||edit.find!==run.text||!msg.includes('glifo no disponible'))throw err;
+    const family=compatibleStandardFont(enc.base) ?? (/playfair/i.test(enc.base)
+      ? (/italic|oblique/i.test(enc.base)?StandardFonts.TimesRomanItalic:StandardFonts.TimesRoman):null);
+    if(!family)throw err;
+    const font=doc.embedStandardFont(family),encoded=font.encodeText(edit.replace).toString();
+    newAdvance=font.widthOfTextAtSize(edit.replace,run.size);
+    const old=resources.get(formName('Font'));
+    const fonts=old?ctx.lookup(old,PDFDict).clone(ctx):ctx.obj({});
+    const key=fonts.uniqueKey('PdfStudioReplacement'); fonts.set(key,font.ref);
+    resources.set(formName('Font'),fonts);
+    replacement=`${key} ${run.size} Tf ${encoded} Tj /${run.font} ${run.size} Tf [ ${fmtNum((newAdvance-run.endOff)*1000/run.size)} ] TJ`;
+    fontFallback=true;
+  }
+  // Reject clipping instead of claiming success with invisible/truncated
+  // characters. Existing text location and all other graphics are preserved.
+  if(newAdvance>run.endOff+0.5 && ![formPoint(matrix,newAdvance,0),formPoint(matrix,newAdvance,run.size*0.7)].every(p=>formInside(p,clips,0.2)))
+    throw new Error('El nuevo texto supera el área visible del bloque; usa un texto más corto');
+  let content=scope.content.slice(0,run.revStart)+replacement+scope.content.slice(run.revEnd);
+  while(scope.stream && scope.parent && scope.call){
+    const ref=ctx.register(formCloneStream(ctx,scope.stream,content,resources));
+    const call=scope.call;
+    scope=scope.parent;
+    resources=scope.resources.clone(ctx);
+    const old=resources.get(formName('XObject'));
+    const xobjects=old?ctx.lookup(old,PDFDict).clone(ctx):ctx.obj({});
+    const key=xobjects.uniqueKey('PdfStudioForm');
+    xobjects.set(key,ref);resources.set(formName('XObject'),xobjects);
+    content=scope.content.slice(0,call.start)+key.toString()+scope.content.slice(call.end);
+  }
+  page.node.set(formName('Resources'),resources);
+  writePageContent(page,content);
+  return {fontFallback};
+}
+
+/* -------- Export compatibility: incremental PDFs and reused object numbers -------- */
+// pdf-lib parses earlier revisions of incrementally saved PDFs as well as
+// the current revision. Its classic xref writer expects one indirect object
+// per object number. Two generations of one number corrupt the xref offsets
+// for all subsequent objects, even though a tolerant reader may recover.
+function removeObsoleteGenerations(doc: PDFDocument): void {
+  const ctx=doc.context;
+  const byNumber=new Map<number, PDFRef[]>();
+  for (const [ref] of ctx.enumerateIndirectObjects()) {
+    const group=byNumber.get(ref.objectNumber)??[];
+    group.push(ref);byNumber.set(ref.objectNumber,group);
+  }
+  const duplicates=[...byNumber.values()].filter(group=>group.length>1);
+  if (!duplicates.length) return;
+
+  // Determine which generations are actually live in the current revision,
+  // starting from every current trailer entry (catalog, metadata, etc.).
+  // Do not guess from the numerically largest generation; the current trailer
+  // and reachable graph are the authority. Never delete a referenced object.
+  const seen=new Set<PDFObject>(), reachable=new Set<string>();
+  const pending: unknown[]=Object.values(ctx.trailerInfo);
+  while (pending.length) {
+    const item=pending.pop();
+    if (!(item instanceof PDFObject) || seen.has(item)) continue;
+    seen.add(item);
+    if (item instanceof PDFRef) {
+      reachable.add(item.tag);
+      const target=ctx.lookup(item);
+      if (target) pending.push(target);
+    } else if (item instanceof PDFStream) {
+      pending.push(item.dict);
+    } else if (item instanceof PDFDict) {
+      for (const [,value] of item.entries()) pending.push(value);
+    } else if (item instanceof PDFArray) {
+      for (const value of item.asArray()) pending.push(value);
+    }
+  }
+  for(const group of duplicates){
+    const live=group.filter(ref=>reachable.has(ref.tag));
+    if(live.length>1) throw new Error('No se puede guardar el PDF: varias generaciones activas del mismo objeto');
+    const keep=live[0]??group.reduce((a,b)=>a.generationNumber>b.generationNumber?a:b);
+    for(const ref of group) if(ref!==keep) ctx.delete(ref);
+  }
+}
+
+// We deliberately serialize with a classic xref table. Check every active
+// entry against the exact object header, including the root generation;
+// parsing alone is insufficient because PDF libraries silently repair xrefs.
+function hasValidExportXref(bytes: Uint8Array): boolean {
+  const tail=latin1Decode(bytes.subarray(Math.max(0,bytes.length-2048)));
+  const match=tail.match(/startxref\s+(\d+)\s+%%EOF\s*$/);
+  if(!match)return false;
+  const offset=Number(match[1]);
+  if(!Number.isSafeInteger(offset)||offset<=0||offset>=bytes.length)return false;
+  const xref=latin1Decode(bytes.subarray(offset));
+  if(!xref.startsWith('xref\n')&&!xref.startsWith('xref\r\n'))return false;
+  const trailerIndex=xref.indexOf('trailer');
+  if(trailerIndex<0)return false;
+  const lines=xref.slice(0,trailerIndex).trimEnd().split(/\r?\n/);
+  const entries=new Map<number,number>();
+  const seenNumbers=new Set<number>();
+  for(let i=1;i<lines.length;){
+    const section=lines[i++].trim().match(/^(\d+)\s+(\d+)$/);
+    if(!section)return false;
+    const start=Number(section[1]),count=Number(section[2]);
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(count)||count<=0||count>lines.length-i)return false;
+    for(let n=0;n<count;n++){
+      const objectNumber=start+n;
+      if(seenNumbers.has(objectNumber))return false;
+      seenNumbers.add(objectNumber);
+      const entry=lines[i++].trim().match(/^(\d{10})\s+(\d{5})\s+([nf])$/);
+      if(!entry)return false;
+      if(entry[3]==='f')continue;
+      const pos=Number(entry[1]),gen=Number(entry[2]);
+      if(pos<=0||pos>=offset||objectNumber===0)return false;
+      const header=latin1Decode(bytes.subarray(pos,Math.min(pos+80,offset)));
+      const actual=header.match(/^(\d+)\s+(\d+)\s+obj(?:\s|$)/);
+      if(!actual||Number(actual[1])!==objectNumber||Number(actual[2])!==gen)return false;
+      entries.set(objectNumber,gen);
+    }
+  }
+  const trailer=xref.slice(trailerIndex);
+  const root=trailer.match(/\/Root\s+(\d+)\s+(\d+)\s+R\b/);
+  const size=trailer.match(/\/Size\s+(\d+)\b/);
+  if(!root||!size||Number(root[2])!==0||entries.get(Number(root[1]))!==0)return false;
+  const declared=Number(size[1]);
+  return Number.isSafeInteger(declared)&&declared>0&&[...seenNumbers].every(num=>num<declared);
+}
+
+// Acrobat may reject a fully rewritten classic-xref PDF whose catalog still
+// has a nonzero generation inherited from an incremental revision. A fresh
+// export can safely rebase that catalog to generation zero, provided every
+// indirect reference to the old catalog is also updated.
+function normalizeExportCatalog(doc: PDFDocument): void {
+  const ctx=doc.context;
+  const old=ctx.trailerInfo.Root;
+  if (!(old instanceof PDFRef)) throw new Error('El catálogo raíz del PDF no es una referencia válida');
+  if (old.generationNumber===0) return;
+  const catalog=ctx.lookup(old);
+  if (!(catalog instanceof PDFDict)) throw new Error('No se encuentra el catálogo raíz del PDF');
+  const current=PDFRef.of(old.objectNumber,0);
+  // removeObsoleteGenerations has already removed any superseded generation.
+  if (ctx.lookup(current)) throw new Error('No se pudo normalizar el catálogo raíz sin sobrescribir otro objeto');
+  const seen=new Set<PDFObject>();
+  const pending: PDFObject[]=[];
+  const rewrite=(object:PDFObject):PDFObject =>
+    object instanceof PDFRef && object.tag===old.tag ? current : object;
+  for(const [ref,object] of ctx.enumerateIndirectObjects()){
+    const updated=rewrite(object);
+    if(updated!==object) ctx.assign(ref,updated);
+    else pending.push(object);
+  }
+  for(const key of ['Root','Info','Encrypt','ID'] as const){
+    const value=ctx.trailerInfo[key];
+    if(value){
+      const updated=rewrite(value);
+      ctx.trailerInfo[key]=updated;
+      if(updated===value)pending.push(value);
+    }
+  }
+  while(pending.length){
+    const object=pending.pop()!;
+    if(seen.has(object))continue;
+    seen.add(object);
+    if(object instanceof PDFStream)pending.push(object.dict);
+    else if(object instanceof PDFDict){
+      for(const [name,value] of object.entries()){
+        const updated=rewrite(value);
+        if(updated!==value)object.set(name,updated);
+        else if(!(value instanceof PDFRef))pending.push(value);
+      }
+    }else if(object instanceof PDFArray){
+      for(let i=0;i<object.size();i++){
+        const value=object.get(i),updated=rewrite(value);
+        if(updated!==value)object.set(i,updated);
+        else if(!(value instanceof PDFRef))pending.push(value);
+      }
+    }
+  }
+  ctx.assign(current,catalog);
+  ctx.delete(old);
+  ctx.trailerInfo.Root=current;
+}
+
+async function saveEditedPdf(doc: PDFDocument): Promise<Uint8Array> {
+  removeObsoleteGenerations(doc);
+  normalizeExportCatalog(doc);
+  const bytes=await doc.save({useObjectStreams:false,addDefaultPage:false});
+  if(!hasValidExportXref(bytes))throw new Error('No se pudo verificar la tabla de referencias del PDF editado');
+  return bytes;
+}
+
 /* ---------------- API ---------------- */
 export async function editPdf(
   srcBytes: Uint8Array,
@@ -1261,10 +1733,35 @@ export async function editPdf(
       const occState: OccState = { target: edit.occ ?? 0, seen: 0, found: 0, rewrote: false, error: null, warning: null, overflow: null };
       const pageWidth = page.getSize().width;
       const content = pageContent(page);
+      // Search the Form invocations before a direct rewrite can register
+      // a replacement font in the page resources.
+      const formSearch=edit.position && page.node.Resources()?.get(formName('XObject'))
+        ? await findFormMatches(doc,page,edit,scratch,scratchFonts,log) : null;
+      const originalResourceEntry=page.node.get(formName('Resources'));
       const res = applyEditOnce(content, edit, encoders, occState, log, pageWidth, DEFAULT_RIGHT_MARGIN, doc, page);
+      // A matched direct-page word and a matched Form placement are
+      // ambiguous: never choose one merely because it was searched first.
+      if(formSearch?.matches.length && occState.found){
+        if(originalResourceEntry) page.node.set(formName('Resources'),originalResourceEntry);
+        else page.node.delete(formName('Resources'));
+        encodersByPage.delete(pageIdx);
+        entry.error='no se pudo identificar de forma inequívoca el bloque seleccionado';
+        continue;
+      }
+      if (!occState.found && !occState.error && formSearch) {
+        if(formSearch.complete && formSearch.matches.length===1){
+          const changed=commitFormMatch(doc,page,formSearch.matches[0],edit);
+          entry.count=1;entry.found=1;entry.positionMatched=true;entry.fontFallback=changed.fontFallback;
+          encodersByPage.delete(pageIdx);
+          continue;
+        }
+        if(formSearch.matches.length>1 || !formSearch.complete){
+          entry.error='no se pudo identificar de forma inequívoca el bloque seleccionado';
+          continue;
+        }
+      }
       if (res.changed && !occState.error) {
         writePageContent(page, res.content);
-        // Los cambios posteriores pueden seleccionar texto de la nueva fuente.
         encodersByPage.delete(pageIdx);
       }
       entry.fontFallback = occState.fontFallback;
@@ -1285,7 +1782,7 @@ export async function editPdf(
     }
   }
 
-  const bytes = await doc.save({ useObjectStreams: false, addDefaultPage: false });
+  const bytes = await saveEditedPdf(doc);
   return { bytes, applied };
 }
 
@@ -1364,16 +1861,22 @@ export async function addTextToPdf(
     added++;
     log(`- texto añadido en página ${t.page + 1} (${fmtNum(t.x)}, ${fmtNum(t.y)})`); // sin contenido del PDF
   }
-  const bytes = await doc.save({ useObjectStreams: false, addDefaultPage: false });
+  const bytes = await saveEditedPdf(doc);
   return { bytes, added };
 }
 
 export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
   try {
-    await PDFDocument.load(srcBytes, { ignoreEncryption: true });
-    return true;
+    if (!hasValidExportXref(srcBytes)) return false;
+    const doc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+    const root=doc.context.trailerInfo.Root;
+    const catalog=root?doc.context.lookup(root):null;
+    return catalog instanceof PDFDict && catalog.get(PDFName.of('Type'))===PDFName.of('Catalog') && !!catalog.get(PDFName.of('Pages'));
   } catch {
     return false;
   }
 }
+
+
+
 

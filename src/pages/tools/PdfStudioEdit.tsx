@@ -10,6 +10,7 @@ import {
   addTextToPdf,
   verifyPdfBytes,
   checkEditOverflow,
+  filterClippedFormTextItems,
   type AddedText,
   type AddedTextFont,
   type OverflowInfo,
@@ -175,7 +176,8 @@ const captureSelectionText = (): string => {
   return normalizeSelection(parts.join(''));
 };
 
-type SelectionOccurrence = { occ: number; count: number };
+type SelectionOccurrence = { occ: number; count: number; position?: { x: number; y: number } };
+type SelectionViewport = { width: number; height: number; convertToPdfPoint: (x: number, y: number) => number[] };
 
 // PDF.js emits its text-layer nodes in extraction order. Count exact matches
 // before the selection, rather than always editing the first string on the page.
@@ -216,6 +218,7 @@ const PdfStudioEdit: React.FC = () => {
 
   const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const selectionViewportRef = useRef<SelectionViewport | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const pageDimsRef = useRef<{ widthPts: number; heightPts: number; scale: number }>({
@@ -316,7 +319,25 @@ const PdfStudioEdit: React.FC = () => {
       const text = captureSelectionText();
       if (text) {
         setSelectedText(text);
-        selectionRef.current = { text, page: pageNumRef.current, occurrence: captureSelectionOccurrence(text) };
+        const occurrence = captureSelectionOccurrence(text);
+        // Use the first selected text rectangle, not the mouse location or
+        // an unscaled CSS offset. PDF.js converts viewport coordinates to
+        // PDF user space, including page rotation and crop-box offsets.
+        const selection = window.getSelection();
+        const canvas = canvasRef.current;
+        const viewport = selectionViewportRef.current;
+        if (occurrence && selection?.rangeCount && canvas && viewport) {
+          const rect = Array.from(selection.getRangeAt(0).getClientRects()).find(r => r.width > 0 && r.height > 0);
+          const canvasRect = canvas.getBoundingClientRect();
+          if (rect && canvasRect.width && canvasRect.height) {
+            const [x, y] = viewport.convertToPdfPoint(
+              (rect.left + rect.width / 2 - canvasRect.left) * viewport.width / canvasRect.width,
+              (rect.top + rect.height / 2 - canvasRect.top) * viewport.height / canvasRect.height,
+            );
+            if (Number.isFinite(x) && Number.isFinite(y)) occurrence.position = { x, y };
+          }
+        }
+        selectionRef.current = { text, page: pageNumRef.current, occurrence };
       }
     };
     document.addEventListener('selectionchange', handler);
@@ -339,6 +360,7 @@ const PdfStudioEdit: React.FC = () => {
     const textLayer = textLayerRef.current;
     if (!doc || !canvas || !textLayer) return;
     const seq = ++renderSeqRef.current;
+    selectionViewportRef.current = null;
     let cancelled = false;
 
     (async () => {
@@ -364,6 +386,10 @@ const PdfStudioEdit: React.FC = () => {
       if (cancelled || seq !== renderSeqRef.current) return;
       const textContent = await page.getTextContent();
       if (cancelled || seq !== renderSeqRef.current) return;
+      // PDF.js may expose text outside a nested Form's clip. Only remove
+      // confirmed hidden overlaps from the selection layer, never the PDF.
+      if (bytes) textContent.items = await filterClippedFormTextItems(bytes, pageNum - 1, textContent.items);
+      if (cancelled || seq !== renderSeqRef.current) return;
       // La capa de texto de PDF.js se dimensiona y posiciona con estas variables
       // (misma escala y origen de coordenadas que el canvas).
       textLayer.style.setProperty('--total-scale-factor', String(viewport.scale));
@@ -375,6 +401,7 @@ const PdfStudioEdit: React.FC = () => {
         viewport,
       });
       await layer.render();
+      if (!cancelled && seq === renderSeqRef.current) selectionViewportRef.current = viewport;
       page.cleanup();
     })().catch((err) => {
       if (cancelled) return;
@@ -382,7 +409,7 @@ const PdfStudioEdit: React.FC = () => {
     });
 
     return () => { cancelled = true; };
-  }, [docVersion, pageNum, zoom]);
+  }, [docVersion, pageNum, zoom, bytes]);
 
   // Destruye el documento PDF.js al desmontar.
   useEffect(
@@ -396,6 +423,8 @@ const PdfStudioEdit: React.FC = () => {
 
   const mapError = useCallback(
     (msg: string): string => {
+      if (msg.includes('no se pudo identificar de forma inequívoca')) return t('tools.pdfStudioEdit.errors.ambiguousSelection');
+      if (msg.includes('supera el área visible del bloque')) return t('tools.pdfStudioEdit.errors.formOverflow');
       if (msg.includes('no se encontró')) return t('tools.pdfStudioEdit.errors.notFound');
       if (msg.includes('glifo no disponible')) {
         const m = msg.match(/"([^"]+)"/);
@@ -421,11 +450,11 @@ const PdfStudioEdit: React.FC = () => {
       setErrorMsg(null);
       setSuccessMsg(null);
       try {
-        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0) }], () => {});
+        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0), position: occurrence?.position }], () => {});
         const entry = result.applied[0];
         // Never commit a guessed match if repeated text has a different count
         // in the renderer and in the PDF streams, or its position is unknown.
-        if (entry && (entry.found > 1 || (occurrence?.count ?? 0) > 1) &&
+        if (entry && !entry.positionMatched && (entry.found > 1 || (occurrence?.count ?? 0) > 1) &&
           (!occurrence || occurrence.occ < 0 || occurrence.count !== entry.found)) {
           setErrorMsg(t('tools.pdfStudioEdit.errors.ambiguousSelection'));
           return;
@@ -478,7 +507,7 @@ const PdfStudioEdit: React.FC = () => {
     const replace = replaceText.trim();
     if (!bytes || !src || !replace) return;
     const find = src;
-    if (occurrence && occurrence.count > 1 && occurrence.occ < 0) {
+    if (occurrence && occurrence.count > 1 && occurrence.occ < 0 && !occurrence.position) {
       setErrorMsg(t('tools.pdfStudioEdit.errors.ambiguousSelection'));
       return;
     }
@@ -492,7 +521,7 @@ const PdfStudioEdit: React.FC = () => {
     // Advertencia ANTES de aplicar: si el reemplazo supera el ancho disponible o
     // podría invadir el margen de la página, se pide confirmación explícita.
     try {
-      const info = await checkEditOverflow(bytes, { page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0) });
+      const info = await checkEditOverflow(bytes, { page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0), position: occurrence?.position });
       if (info) {
         setPendingOverflow({ find, replace, selPage, occurrence, info });
         return;
@@ -1340,4 +1369,5 @@ await addFiles(list);
 };
 
 export default PdfStudioEdit;
+
 
