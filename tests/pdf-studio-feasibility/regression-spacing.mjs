@@ -32,6 +32,17 @@ for(let page=1;page<4;page++){
  const rejected=await editPdf(original,[{page,find:'123BC',replace:'123 BC'}]);assert.equal(rejected.applied[0].count,0);
  assert.equal(await read(rejected.bytes,page),await read(original,page));
 }
+const combined=await editPdf(original,[{page:0,find:'123BC',replace:'123 Bí'}]);
+assert.equal(combined.applied[0].count,1,JSON.stringify(combined.applied));
+assert.equal(combined.applied[0].fontFallback,true);
+assert.ok(await verifyPdfBytes(combined.bytes));
+const combinedText=await read(combined.bytes,0);
+assert.match(combinedText,/\[ <4164647265737320313233> 0 \] TJ/);
+assert.match(combinedText,/<42ED> Tj/);
+assert.match(combinedText,/140 0 Td \(Control\) Tj/);
+const ambiguousCombined=await editPdf(original,[{page:1,find:'123BC',replace:'123 Bí'}]);
+assert.equal(ambiguousCombined.applied[0].count,0);
+assert.equal(await read(ambiguousCombined.bytes,1),await read(original,1));
 const other=await editPdf(original,[{page:0,find:'123BC',replace:'124 BC'}]);
 assert.equal(other.applied[0].count,0);
 console.log('PASS: existing clipped separator restored, glyph bytes and following cursor preserved, ambiguity/other edits rejected.');
