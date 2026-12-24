@@ -1087,16 +1087,16 @@ function replacePositioned(content: string, match: {show:PositionedShow;glyph:Po
 
 // Some previous edits use a compatible standard font followed by a CID
 // suffix. A positive TJ compensation can swallow an already encoded space,
-// making PDF.js extract the two words as one. When the request only restores
-// that missing separator, adjust the two compensations without changing any
-// glyphs, fonts, or the cursor position after the affected pair.
-function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,FontEncoder>,edit:PdfEdit):string[]{
+// making PDF.js extract the two words as one. Restore the already encoded
+// separator while preserving the cursor after the pair. If the second word
+// also changes, retain the precise repaired run bounds for a safe rewrite.
+function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,FontEncoder>,edit:PdfEdit):{content:string;right:string;newRight:string;start:number;end:number}[]{
   const split=edit.replace.indexOf(' ');
   if(split<=0||split>=edit.replace.length-1||edit.replace.lastIndexOf(' ')!==split ||
-      edit.replace.slice(0,split)+edit.replace.slice(split+1)!==edit.find ||
+      split>=edit.find.length || !edit.find.startsWith(edit.replace.slice(0,split)) ||
       /\s/.test(edit.find))return [];
-  const left=edit.replace.slice(0,split),right=edit.replace.slice(split+1);
-  const candidates:string[]=[];
+  const left=edit.replace.slice(0,split),right=edit.find.slice(split),newRight=edit.replace.slice(split+1);
+  const candidates:{content:string;right:string;newRight:string;start:number;end:number}[]=[];
   for(let i=0;i<runs.length-1;i++){
     const a=runs[i],b=runs[i+1];
     if(!a.font||!b.font||a.font===b.font||!a.simpleSpacing||!b.simpleSpacing||
@@ -1122,7 +1122,8 @@ function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,
     // Keep the remaining line's advance exactly the same.
     const first=`[ <${bytesToHex(aa[0].bytes)}> 0 ] TJ`;
     const second=`[ <${bytesToHex(bb[0].bytes)}> ${fmtNum(tail+delta)} ] TJ`;
-    candidates.push(content.slice(0,a.revStart)+first+content.slice(a.revEnd,b.revStart)+second+content.slice(b.revEnd));
+    const prefix=content.slice(0,a.revStart)+first+content.slice(a.revEnd,b.revStart);
+    candidates.push({content:prefix+second+content.slice(b.revEnd),right,newRight,start:prefix.length,end:prefix.length+second.length});
   }
   return candidates;
 }
@@ -1248,7 +1249,25 @@ function applyEditOnce(
   if(!occState.found&&!occState.rewrote){
     const spacing=repairJoinedSpace(content,runs,encoders,edit);
     occState.found=spacing.length;
-    if(spacing.length===1&&occState.target===0){out=spacing[0];occState.rewrote=true;}
+    if(spacing.length===1&&occState.target===0){
+      const repaired=spacing[0];
+      if(repaired.right===repaired.newRight){out=repaired.content;occState.rewrote=true;}
+      else if(doc&&page){
+        const matches=positionedMatches(repaired.content,encoders,repaired.right,true).filter(m=>
+          m.every(({show})=>show.start>=repaired.start&&show.end<=repaired.end)&&
+          m[0].show.glyphs.indexOf(m[0].glyph)===1);
+        if(matches.length===1){
+          try{
+            const r=replacePositioned(repaired.content,matches[0],{...edit,find:repaired.right,replace:repaired.newRight},doc,page,true);
+            out=r.content;occState.rewrote=true;occState.fontFallback=true;
+            if(pageWidth&&pageWidth>0){
+              occState.overflow=computeRunOverflow({startAbs:r.start,endOff:r.originalAdvance},r.advance,lineRightMax,pageWidth,rightMargin);
+              if(occState.overflow)occState.warning='el reemplazo podría superar el ancho disponible';
+            }
+          }catch(err){occState.error=String((err as Error)?.message||err);occState.rewrote=true;}
+        }
+      }
+    }
   }
   return { content: out, changed: out !== content };
 }
