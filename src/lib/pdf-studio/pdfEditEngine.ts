@@ -1085,6 +1085,48 @@ function replacePositioned(content: string, match: {show:PositionedShow;glyph:Po
   return {content:out,start:first.glyph.x,advance,originalAdvance};
 }
 
+// Some previous edits use a compatible standard font followed by a CID
+// suffix. A positive TJ compensation can swallow an already encoded space,
+// making PDF.js extract the two words as one. When the request only restores
+// that missing separator, adjust the two compensations without changing any
+// glyphs, fonts, or the cursor position after the affected pair.
+function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,FontEncoder>,edit:PdfEdit):string[]{
+  const split=edit.replace.indexOf(' ');
+  if(split<=0||split>=edit.replace.length-1||edit.replace.lastIndexOf(' ')!==split ||
+      edit.replace.slice(0,split)+edit.replace.slice(split+1)!==edit.find ||
+      /\s/.test(edit.find))return [];
+  const left=edit.replace.slice(0,split),right=edit.replace.slice(split+1);
+  const candidates:string[]=[];
+  for(let i=0;i<runs.length-1;i++){
+    const a=runs[i],b=runs[i+1];
+    if(!a.font||!b.font||a.font===b.font||!a.simpleSpacing||!b.simpleSpacing||
+      a.size<=0||a.size!==b.size||!a.text.endsWith(left)||!b.text.startsWith(' '+right))continue;
+    const ea=encoders[a.font],eb=encoders[b.font];
+    if(!ea||!eb||ea.codeWidth!==1||eb.codeWidth!==2||!eb.identityHorizontal)continue;
+    const family=compatibleStandardFont(ea.base);
+    if(!family||family!==compatibleStandardFont(eb.base))continue;
+    const between=tokenizeContent(content.slice(a.revEnd,b.revStart));
+    if(between.length!==3||between[0].t!=='name'||between[0].value!==b.font||
+      between[1].t!=='num'||between[1].v!==b.size||between[2].value!=='Tf')continue;
+    const ta=tokenizeContent(content.slice(a.revStart,a.revEnd));
+    const tb=tokenizeContent(content.slice(b.revStart,b.revEnd));
+    if(ta.length!==2||tb.length!==2||ta[1].value!=='TJ'||tb[1].value!=='TJ')continue;
+    const aa=ta[0].items,bb=tb[0].items;
+    if(aa?.length!==2||bb?.length!==2||!aa[0].bytes||!bb[0].bytes||
+      aa[1].t!=='num'||bb[1].t!=='num')continue;
+    const delta=aa[1].v!,tail=bb[1].v!;
+    const spaceWidth=eb.widthUnits1000(' ');
+    if(!Number.isFinite(delta)||!Number.isFinite(tail)||!Number.isFinite(spaceWidth)||
+      delta<spaceWidth*0.4||delta>Math.min(1000,spaceWidth*2.5))continue;
+    if(eb.decode(bb[0].bytes.slice(0,2))!==' ')continue;
+    // Keep the remaining line's advance exactly the same.
+    const first=`[ <${bytesToHex(aa[0].bytes)}> 0 ] TJ`;
+    const second=`[ <${bytesToHex(bb[0].bytes)}> ${fmtNum(tail+delta)} ] TJ`;
+    candidates.push(content.slice(0,a.revStart)+first+content.slice(a.revEnd,b.revStart)+second+content.slice(b.revEnd));
+  }
+  return candidates;
+}
+
 function applyEditOnce(
   content: string,
   edit: PdfEdit,
@@ -1202,6 +1244,11 @@ function applyEditOnce(
         }
       } catch(err) {occState.error=String((err as Error)?.message||err);occState.rewrote=true;}
     }
+  }
+  if(!occState.found&&!occState.rewrote){
+    const spacing=repairJoinedSpace(content,runs,encoders,edit);
+    occState.found=spacing.length;
+    if(spacing.length===1&&occState.target===0){out=spacing[0];occState.rewrote=true;}
   }
   return { content: out, changed: out !== content };
 }
