@@ -593,7 +593,6 @@ async function buildPageEncoders(
   scratchFonts: Map<string, any>,
   log: (s: string) => void,
 ): Promise<Record<string, FontEncoder>> {
-  const encoders: Record<string, FontEncoder> = {};
   const ctx = page.node.context;
   let res: any = null;
   let node: any = page.node;
@@ -603,6 +602,12 @@ async function buildPageEncoders(
     const parent = node.get(PDFName.of('Parent'));
     node = parent ? ctx.lookup(parent) : null;
   }
+  return buildResourceEncoders(ctx, res, scratch, scratchFonts, log);
+}
+
+async function buildResourceEncoders(ctx: any, res: any, scratch: PDFDocument,
+  scratchFonts: Map<string, any>, log: (s: string) => void): Promise<Record<string, FontEncoder>> {
+  const encoders: Record<string, FontEncoder> = {};
   if (!res || typeof res.get !== 'function') return encoders;
   const fval = res.get(PDFName.of('Font'));
   const fonts = fval ? ctx.lookup(fval) : null;
@@ -777,6 +782,7 @@ interface PdfEdit {
   find: string;
   replace: string;
   occ?: number; // índice de la aparición a sustituir (0 = primera de la página)
+  position?: { x: number; y: number }; // PDF user-space position of the selection
 }
 
 // Derecha: se avisa si el final estimado del run supera `pageWidth - margin`.
@@ -796,6 +802,7 @@ export interface EditResult {
   replace: string;
   count: number;
   fontFallback?: boolean; // la sustitución usa una fuente estándar compatible
+  positionMatched?: boolean; // selected Form placement uniquely matched by position
   found: number; // apariciones detectadas de `find` en la página
   error: string | null;
   warning: string | null; // aviso de desbordamiento (si lo hubo)
@@ -1222,6 +1229,221 @@ function computeRunOverflow(
   return null;
 }
 
+/* -------- Form XObject placement editing (conservative, position based) -------- */
+type FormMatrix = [number, number, number, number, number, number];
+type FormPoint = { x: number; y: number };
+type FormClip = { matrix: FormMatrix; box: [number, number, number, number] };
+const FORM_IDENTITY: FormMatrix = [1, 0, 0, 1, 0, 0];
+const formName = (n: string) => PDFName.of(n);
+function formMultiply(a: FormMatrix, b: FormMatrix): FormMatrix {
+  return [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1],
+    a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3],
+    a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+}
+function formPoint(m: FormMatrix, x: number, y: number): FormPoint {
+  return {x:m[0]*x+m[2]*y+m[4], y:m[1]*x+m[3]*y+m[5]};
+}
+function formInversePoint(m: FormMatrix, p: FormPoint): FormPoint | null {
+  const det=m[0]*m[3]-m[1]*m[2];
+  if (!Number.isFinite(det) || Math.abs(det)<1e-10) return null;
+  const x=p.x-m[4], y=p.y-m[5];
+  return {x:(m[3]*x-m[2]*y)/det,y:(-m[1]*x+m[0]*y)/det};
+}
+function formInside(p: FormPoint, clips: FormClip[], tolerance=0): boolean {
+  return clips.every(({matrix,box}) => {
+    const local=formInversePoint(matrix,p);
+    return !!local && local.x>=Math.min(box[0],box[2])-tolerance &&
+      local.x<=Math.max(box[0],box[2])+tolerance && local.y>=Math.min(box[1],box[3])-tolerance &&
+      local.y<=Math.max(box[1],box[3])+tolerance;
+  });
+}
+function formNumbers(ctx:any, value:any, length:number): number[] | null {
+  const arr=value ? ctx.lookup(value) : null;
+  if (!(arr instanceof PDFArray) || arr.size()!==length) return null;
+  const numbers=arr.asArray().map((v:any)=>ctx.lookup(v)?.asNumber?.());
+  return numbers.every((v:any)=>typeof v==='number' && Number.isFinite(v)) ? numbers : null;
+}
+interface FormScope {
+  content: string; resources: any; stream?: PDFRawStream;
+  parent?: FormScope; call?: Tok;
+}
+interface FormMatch {
+  scope: FormScope; run: TextRun; enc: FontEncoder; index: number;
+  matrix: FormMatrix; clips: FormClip[];
+}
+interface FormSearch { matches: FormMatch[]; complete: boolean; }
+
+// Inspect actual Do invocations, not just resource dictionary entries. The
+// point is in PDF user space, independent of viewer zoom/scroll and page rotation.
+// Reject unsupported clipping and ambiguous overlapping matches rather than
+// editing a shared object or guessing an occurrence.
+async function findFormMatches(doc:PDFDocument, page:any, edit:PdfEdit,
+  scratch:PDFDocument, scratchFonts:Map<string,any>, log:(s:string)=>void):Promise<FormSearch> {
+  const result:FormSearch={matches:[],complete:true};
+  if (!edit.position || !Number.isFinite(edit.position.x) || !Number.isFinite(edit.position.y)) return result;
+  const point=edit.position, ctx=doc.context;
+  const root:FormScope={content:pageContent(page),resources:page.node.Resources()};
+  let visited=0;
+  const encCache=new Map<any,Record<string,FontEncoder>>();
+  const crop=page.getCropBox();
+  const rootClip:FormClip={matrix:FORM_IDENTITY,box:[crop.x,crop.y,crop.x+crop.width,crop.y+crop.height]};
+  async function visit(scope:FormScope, initial:FormMatrix, initialClips:FormClip[], ancestors:Set<PDFRawStream>, depth:number) {
+    if (++visited>256 || depth>12 || scope.content.length>8_000_000) {result.complete=false;return;}
+    // The existing tokenizer does not parse inline image binary data safely.
+    if (/\bBI\s/.test(scope.content)) {result.complete=false;return;}
+    const tokens=tokenizeContent(scope.content);
+    let encoders=encCache.get(scope.resources);
+    if (!encoders) {encoders=await buildResourceEncoders(ctx,scope.resources,scratch,scratchFonts,log);encCache.set(scope.resources,encoders);}
+    const runsByStart=new Map<number,TextRun>();
+    // Only one simple show, or a single string + compensation TJ generated
+    // by this engine. Other types of text in a form remain unsupported.
+    if (depth>0) for (const run of buildRuns(scope.content,encoders)) {
+      if (!run.simpleSpacing || !run.font || !run.text.includes(edit.find)) continue;
+      const show=tokenizeContent(scope.content.slice(run.revStart,run.revEnd));
+      if (show.length!==2) continue;
+      if (show[1].value==='Tj' && show[0].bytes ||
+          show[1].value==='TJ' && show[0].items?.length===2 &&
+          show[0].items[0].bytes && show[0].items[1].t==='num') runsByStart.set(run.revStart,run);
+    }
+    let ctm=initial, clips=initialClips, known=true;
+    let inText=false, tm=FORM_IDENTITY, line=FORM_IDENTITY, textPositionKnown=false, leading=0, rise=0, renderMode=0;
+    let rectangle:FormClip|null=null, pathParts=0;
+    const stack:{ctm:FormMatrix;clips:FormClip[];known:boolean;leading:number;rise:number;renderMode:number}[]=[];
+    const nums=(i:number,n:number):number[]|null=>{
+      const a=tokens.slice(i-n,i);
+      return a.length===n && a.every(t=>t.t==='num' && Number.isFinite(t.v)) ? a.map(t=>t.v!) : null;
+    };
+    for(let i=0;i<tokens.length;i++){
+      const token=tokens[i];if(token.t!=='op')continue;
+      const op=token.value;
+      if(op==='q'){stack.push({ctm,clips,known,leading,rise,renderMode});continue;}
+      if(op==='Q'){const prev=stack.pop();if(!prev){result.complete=false;return;}({ctm,clips,known,leading,rise,renderMode}=prev);continue;}
+      if(op==='cm'){const a=nums(i,6);if(a)ctm=formMultiply(ctm,a as FormMatrix);else known=false;continue;}
+      if(op==='re'){const a=nums(i,4);pathParts++;rectangle=a?{matrix:ctm,box:[a[0],a[1],a[0]+a[2],a[1]+a[3]]}:null;continue;}
+      if(op==='m'||op==='l'||op==='c'||op==='v'||op==='y'||op==='h'){pathParts++;continue;}
+      if(op==='W'||op==='W*'){
+        if(pathParts===1 && rectangle)clips=[...clips,rectangle];else known=false;
+        continue;
+      }
+      if(op && /^(n|S|s|f|F|f\*|B|B\*|b|b\*)$/.test(op)){pathParts=0;rectangle=null;continue;}
+      if(op==='Do'){
+        const call=tokens[i-1];if(call?.t!=='name')continue;
+        if(!formInside(point,clips))continue;
+        const xobjects=scope.resources?.get(formName('XObject'));
+        const dict=xobjects?ctx.lookup(xobjects):null;
+        const ref=dict?.get(formName(call.value!));
+        const stream=ref?ctx.lookup(ref):null;
+        if(!(stream instanceof PDFRawStream)||nameOf(stream.dict.get(formName('Subtype')))!=='Form')continue;
+        if(!known||ancestors.has(stream)){result.complete=false;continue;}
+        const bbox=formNumbers(ctx,stream.dict.get(formName('BBox')),4);
+        const matrixRef=stream.dict.get(formName('Matrix'));
+        const matrix=matrixRef?formNumbers(ctx,matrixRef,6):FORM_IDENTITY;
+        if(!bbox||!matrix){result.complete=false;continue;}
+        const transform=formMultiply(ctm,matrix as FormMatrix);
+        const childClips=[...clips,{matrix:transform,box:bbox as FormClip['box']}];
+        if(!formInside(point,childClips))continue;
+        const res=stream.dict.get(formName('Resources'));
+        try{
+          await visit({content:latin1Decode(streamBytes(stream)),resources:res?ctx.lookup(res):scope.resources,stream,parent:scope,call},
+            transform,childClips,new Set([...ancestors,stream]),depth+1);
+        }catch{result.complete=false;}
+        continue;
+      }
+      if(op==='BT'){inText=true;tm=line=FORM_IDENTITY;textPositionKnown=true;continue;}
+      if(op==='ET'){inText=false;continue;}
+      if(!inText)continue;
+      if(op==='Tm'){const a=nums(i,6);textPositionKnown=!!a;if(a)tm=line=a as FormMatrix;continue;}
+      if(op==='TL'){leading=nums(i,1)?.[0]??0;continue;}
+      if(op==='Ts'){rise=nums(i,1)?.[0]??0;continue;}
+      if(op==='Tr'){renderMode=nums(i,1)?.[0]??0;continue;}
+      if(op==='Td'||op==='TD'||op==='T*'){
+        const a=op==='T*'?[0,-leading]:nums(i,2);
+        if(a){if(op==='TD')leading=-a[1];tm=line=formMultiply(line,[1,0,0,1,a[0],a[1]]);textPositionKnown=true;}
+        else textPositionKnown=false;
+        continue;
+      }
+      if(op==='Tj'||op==='TJ'){
+        const run=runsByStart.get(tokens[i-1]?.start);
+        if(run && known && textPositionKnown && rise===0 && (renderMode===0||renderMode===1||renderMode===2) && formInside(point,clips)){
+          const enc=encoders[run.font!], matrix=formMultiply(ctm,tm);
+          const local=formInversePoint(matrix,point);
+          if(enc && local && local.y>=-run.size*0.45 && local.y<=run.size*1.15 && run.size>0){
+            for(const index of indexAll(run.text,edit.find)){
+              const x=enc.width(run.text.slice(0,index),run.size), w=enc.width(edit.find,run.size);
+              if(local.x>=x-run.size*0.12 && local.x<=x+w+run.size*0.12)result.matches.push({scope,run,enc,index,matrix,clips});
+            }
+          }
+        }
+        // Do not infer the cursor after arbitrary text-show operators. A
+        // subsequent explicit positioning operator can establish it again.
+        textPositionKnown=false;
+      }
+    }
+  }
+  await visit(root,FORM_IDENTITY,[rootClip],new Set(),0);
+  return result;
+}
+
+function formCloneStream(ctx:any, original:PDFRawStream, content:string, resources:any):PDFRawStream{
+  const dict=original.dict.clone(ctx);
+  for(const key of ['Length','Filter','DecodeParms','DL'])dict.delete(formName(key));
+  const compressed=ctx.flateStream(latin1Encode(content));
+  dict.set(formName('Filter'),formName('FlateDecode'));
+  dict.set(formName('Resources'),resources);
+  return PDFRawStream.of(dict,compressed.getContents());
+}
+
+// Copy-on-write for the complete invocation path. A new resource name is
+// inserted only at the selected Do token, so even repeated uses of one name
+// in the same parent and references on other pages stay unchanged.
+function commitFormMatch(doc:PDFDocument,page:any,match:FormMatch,edit:PdfEdit):{fontFallback:boolean} {
+  const ctx=doc.context,{run,enc,index,matrix,clips}=match;
+  let scope=match.scope;
+  let resources=scope.resources.clone(ctx);
+  const newText=run.text.slice(0,index)+edit.replace+run.text.slice(index+edit.find.length);
+  let replacement:string, newAdvance:number, fontFallback=false;
+  try{
+    const bytes=enc.encode(newText);
+    newAdvance=enc.width(newText,run.size);
+    replacement=`[ <${bytesToHex(bytes)}> ${fmtNum((newAdvance-run.endOff)*1000/run.size)} ] TJ`;
+  }catch(err){
+    // Full-run substitution only, avoiding changes to neighbouring text
+    // when the original font has no replacement glyph.
+    const msg=String((err as Error)?.message||err);
+    if(index!==0||edit.find!==run.text||!msg.includes('glifo no disponible'))throw err;
+    const family=compatibleStandardFont(enc.base) ?? (/playfair/i.test(enc.base)
+      ? (/italic|oblique/i.test(enc.base)?StandardFonts.TimesRomanItalic:StandardFonts.TimesRoman):null);
+    if(!family)throw err;
+    const font=doc.embedStandardFont(family),encoded=font.encodeText(edit.replace).toString();
+    newAdvance=font.widthOfTextAtSize(edit.replace,run.size);
+    const old=resources.get(formName('Font'));
+    const fonts=old?ctx.lookup(old).clone(ctx):ctx.obj({});
+    const key=fonts.uniqueKey('PdfStudioReplacement'); fonts.set(key,font.ref);
+    resources.set(formName('Font'),fonts);
+    replacement=`${key} ${run.size} Tf ${encoded} Tj /${run.font} ${run.size} Tf [ ${fmtNum((newAdvance-run.endOff)*1000/run.size)} ] TJ`;
+    fontFallback=true;
+  }
+  // Reject clipping instead of claiming success with invisible/truncated
+  // characters. Existing text location and all other graphics are preserved.
+  if(newAdvance>run.endOff+0.5 && ![formPoint(matrix,newAdvance,0),formPoint(matrix,newAdvance,run.size*0.7)].every(p=>formInside(p,clips,0.2)))
+    throw new Error('El nuevo texto supera el área visible del bloque; usa un texto más corto');
+  let content=scope.content.slice(0,run.revStart)+replacement+scope.content.slice(run.revEnd);
+  while(scope.stream && scope.parent && scope.call){
+    const ref=ctx.register(formCloneStream(ctx,scope.stream,content,resources));
+    const call=scope.call;
+    scope=scope.parent;
+    resources=scope.resources.clone(ctx);
+    const old=resources.get(formName('XObject'));
+    const xobjects=old?ctx.lookup(old).clone(ctx):ctx.obj({});
+    const key=xobjects.uniqueKey('PdfStudioForm');
+    xobjects.set(key,ref);resources.set(formName('XObject'),xobjects);
+    content=scope.content.slice(0,call.start)+key.toString()+scope.content.slice(call.end);
+  }
+  page.node.set(formName('Resources'),resources);
+  writePageContent(page,content);
+  return {fontFallback};
+}
+
 /* ---------------- API ---------------- */
 export async function editPdf(
   srcBytes: Uint8Array,
@@ -1261,10 +1483,35 @@ export async function editPdf(
       const occState: OccState = { target: edit.occ ?? 0, seen: 0, found: 0, rewrote: false, error: null, warning: null, overflow: null };
       const pageWidth = page.getSize().width;
       const content = pageContent(page);
+      // Search the Form invocations before a direct rewrite can register
+      // a replacement font in the page resources.
+      const formSearch=edit.position && page.node.Resources()?.get(formName('XObject'))
+        ? await findFormMatches(doc,page,edit,scratch,scratchFonts,log) : null;
+      const originalResourceEntry=page.node.get(formName('Resources'));
       const res = applyEditOnce(content, edit, encoders, occState, log, pageWidth, DEFAULT_RIGHT_MARGIN, doc, page);
+      // A matched direct-page word and a matched Form placement are
+      // ambiguous: never choose one merely because it was searched first.
+      if(formSearch?.matches.length && occState.found){
+        if(originalResourceEntry) page.node.set(formName('Resources'),originalResourceEntry);
+        else page.node.delete(formName('Resources'));
+        encodersByPage.delete(pageIdx);
+        entry.error='no se pudo identificar de forma inequívoca el bloque seleccionado';
+        continue;
+      }
+      if (!occState.found && !occState.error && formSearch) {
+        if(formSearch.complete && formSearch.matches.length===1){
+          const changed=commitFormMatch(doc,page,formSearch.matches[0],edit);
+          entry.count=1;entry.found=1;entry.positionMatched=true;entry.fontFallback=changed.fontFallback;
+          encodersByPage.delete(pageIdx);
+          continue;
+        }
+        if(formSearch.matches.length>1 || !formSearch.complete){
+          entry.error='no se pudo identificar de forma inequívoca el bloque seleccionado';
+          continue;
+        }
+      }
       if (res.changed && !occState.error) {
         writePageContent(page, res.content);
-        // Los cambios posteriores pueden seleccionar texto de la nueva fuente.
         encodersByPage.delete(pageIdx);
       }
       entry.fontFallback = occState.fontFallback;
@@ -1376,4 +1623,5 @@ export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
     return false;
   }
 }
+
 
