@@ -1529,13 +1529,69 @@ function hasValidExportXref(bytes: Uint8Array): boolean {
   const trailer=xref.slice(trailerIndex);
   const root=trailer.match(/\/Root\s+(\d+)\s+(\d+)\s+R\b/);
   const size=trailer.match(/\/Size\s+(\d+)\b/);
-  if(!root||!size||entries.get(Number(root[1]))!==Number(root[2]))return false;
+  if(!root||!size||Number(root[2])!==0||entries.get(Number(root[1]))!==0)return false;
   const declared=Number(size[1]);
   return Number.isSafeInteger(declared)&&declared>0&&[...seenNumbers].every(num=>num<declared);
 }
 
+// Acrobat may reject a fully rewritten classic-xref PDF whose catalog still
+// has a nonzero generation inherited from an incremental revision. A fresh
+// export can safely rebase that catalog to generation zero, provided every
+// indirect reference to the old catalog is also updated.
+function normalizeExportCatalog(doc: PDFDocument): void {
+  const ctx=doc.context;
+  const old=ctx.trailerInfo.Root;
+  if (!(old instanceof PDFRef)) throw new Error('El catálogo raíz del PDF no es una referencia válida');
+  if (old.generationNumber===0) return;
+  const catalog=ctx.lookup(old);
+  if (!(catalog instanceof PDFDict)) throw new Error('No se encuentra el catálogo raíz del PDF');
+  const current=PDFRef.of(old.objectNumber,0);
+  // removeObsoleteGenerations has already removed any superseded generation.
+  if (ctx.lookup(current)) throw new Error('No se pudo normalizar el catálogo raíz sin sobrescribir otro objeto');
+  const seen=new Set<PDFObject>();
+  const pending: PDFObject[]=[];
+  const rewrite=(object:PDFObject):PDFObject =>
+    object instanceof PDFRef && object.tag===old.tag ? current : object;
+  for(const [ref,object] of ctx.enumerateIndirectObjects()){
+    const updated=rewrite(object);
+    if(updated!==object) ctx.assign(ref,updated);
+    else pending.push(object);
+  }
+  for(const key of ['Root','Info','Encrypt','ID'] as const){
+    const value=ctx.trailerInfo[key];
+    if(value){
+      const updated=rewrite(value);
+      ctx.trailerInfo[key]=updated;
+      if(updated===value)pending.push(value);
+    }
+  }
+  while(pending.length){
+    const object=pending.pop()!;
+    if(seen.has(object))continue;
+    seen.add(object);
+    if(object instanceof PDFStream)pending.push(object.dict);
+    else if(object instanceof PDFDict){
+      for(const [name,value] of object.entries()){
+        const updated=rewrite(value);
+        if(updated!==value)object.set(name,updated);
+        else if(!(value instanceof PDFRef))pending.push(value);
+      }
+    }else if(object instanceof PDFArray){
+      for(let i=0;i<object.size();i++){
+        const value=object.get(i),updated=rewrite(value);
+        if(updated!==value)object.set(i,updated);
+        else if(!(value instanceof PDFRef))pending.push(value);
+      }
+    }
+  }
+  ctx.assign(current,catalog);
+  ctx.delete(old);
+  ctx.trailerInfo.Root=current;
+}
+
 async function saveEditedPdf(doc: PDFDocument): Promise<Uint8Array> {
   removeObsoleteGenerations(doc);
+  normalizeExportCatalog(doc);
   const bytes=await doc.save({useObjectStreams:false,addDefaultPage:false});
   if(!hasValidExportXref(bytes))throw new Error('No se pudo verificar la tabla de referencias del PDF editado');
   return bytes;
