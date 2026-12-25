@@ -49,6 +49,14 @@ const PdfStudioEdit = lazy(() => import('@/pages/tools/PdfStudioEdit'));
 
 const SeoToolPage = lazy(() => import('@/pages/SeoToolPage'));
 
+const TextTools = lazy(() => import('@/pages/tools/TextTools'));
+const HtmlStudio = lazy(() => import('@/pages/tools/HtmlStudio'));
+const ExcelTools = lazy(() => import('@/pages/tools/ExcelTools'));
+const AudioToText = lazy(() => import('@/pages/tools/AudioToText'));
+const Owner = lazy(() => import('@/pages/Owner'));
+const ProInvite = lazy(() => import('@/pages/ProInvite'));
+const HelpCenter = lazy(() => import('@/pages/HelpCenter'));
+
 const ProSuccess = lazy(() => import('@/pages/ProSuccess'));
 const Pro = lazy(() => import('@/pages/Pro'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
@@ -307,6 +315,24 @@ function App() {
                 }
               />
 
+              <Route path="text-tools" element={<Suspense fallback={<PageLoader />}><TextTools /></Suspense>} />
+              <Route path="html-studio" element={<Suspense fallback={<PageLoader />}><HtmlStudio /></Suspense>} />
+              <Route path="excel-tools" element={<Suspense fallback={<PageLoader />}><ExcelTools /></Suspense>} />
+              <Route path="audio-to-text" element={<Suspense fallback={<PageLoader />}><AudioToText /></Suspense>} />
+              <Route path="owner" element={<Suspense fallback={<PageLoader />}><Owner /></Suspense>} />
+              <Route path="invite/:token" element={<Suspense fallback={<PageLoader />}><ProInvite /></Suspense>} />
+              <Route path="invite" element={<Suspense fallback={<PageLoader />}><ProInvite /></Suspense>} />
+              <Route path="faq" element={<Suspense fallback={<PageLoader />}><HelpCenter /></Suspense>} />
+              <Route path="whatsapp-audio-to-text" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="whatsapp-audio-to-text" /></Suspense>} />
+              <Route path="whatsapp-audio-to-word" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="whatsapp-audio-to-word" /></Suspense>} />
+              <Route path="mp3-to-text" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="mp3-to-text" /></Suspense>} />
+              <Route path="audio-to-word" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="audio-to-word" /></Suspense>} />
+              <Route path="audio-to-srt" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="audio-to-srt" /></Suspense>} />
+              <Route path="excel-lowercase" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="excel-lowercase" /></Suspense>} />
+              <Route path="excel-uppercase" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="excel-uppercase" /></Suspense>} />
+              <Route path="excel-clean-text" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="excel-clean-text" /></Suspense>} />
+              <Route path="excel-find-replace" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="excel-find-replace" /></Suspense>} />
+              <Route path="excel-batch-edit" element={<Suspense fallback={<PageLoader />}><SeoToolPage slugOverride="excel-batch-edit" /></Suspense>} />
               <Route path="pro" element={<Suspense fallback={<PageLoader />}><Pro /></Suspense>} />
               <Route path="privacy" element={<Suspense fallback={<PageLoader />}><LegalPage /></Suspense>} />
               <Route path="terms" element={<Suspense fallback={<PageLoader />}><LegalPage /></Suspense>} />

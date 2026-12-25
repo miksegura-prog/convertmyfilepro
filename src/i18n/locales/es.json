@@ -55,7 +55,8 @@
     "tutorials": "Tutoriales",
     "pricing": "Planes",
     "about": "Nosotros",
-    "contact": "Contacto"
+    "contact": "Contacto",
+    "faq": "Ayuda"
   },
   "common": {
     "upload": "Subir",
@@ -82,14 +83,31 @@
   },
   "homepage": {
     "convertNow": "Convertir ahora",
-    "quickAccess": { "title": "Acceso rápido a herramientas", "description": "Elige una categoría y abre directamente la herramienta que necesitas." },
+    "quickAccess": {
+      "title": "Acceso rápido a herramientas",
+      "description": "Elige una categoría y abre directamente la herramienta que necesitas."
+    },
     "viewAll": "Ver todas",
-    "features": { "title": "¿Por qué elegir {{appName}}?" },
+    "features": {
+      "title": "¿Por qué elegir {{appName}}?"
+    },
     "categories": {
-      "images": { "title": "Imagen", "description": "Convierte, redimensiona y comprime JPG, PNG, WEBP, AVIF y más." },
-      "video": { "title": "Vídeo", "description": "Comprime vídeos para compartirlos fácilmente." },
-      "audio": { "title": "Audio", "description": "Convierte archivos WAV, FLAC, OGG y MP3." },
-      "documents": { "title": "Subtítulos y documentos", "description": "Convierte subtítulos, documentos y archivos PDF." }
+      "images": {
+        "title": "Imagen",
+        "description": "Convierte, redimensiona y comprime JPG, PNG, WEBP, AVIF y más."
+      },
+      "video": {
+        "title": "Vídeo",
+        "description": "Comprime vídeos para compartirlos fácilmente."
+      },
+      "audio": {
+        "title": "Audio",
+        "description": "Convierte archivos WAV, FLAC, OGG y MP3."
+      },
+      "documents": {
+        "title": "Subtítulos y documentos",
+        "description": "Convierte subtítulos, documentos y archivos PDF."
+      }
     },
     "multimedia": {
       "badge": "Novedad",
@@ -103,6 +121,10 @@
         "title": "Convertidor de audio (WAV a MP3)",
         "description": "Convierte archivos WAV pesados a MP3 de 128 o 192 kbps directamente en tu navegador."
       }
+    },
+    "audioTranscription": {
+      "title": "Audio y notas de voz a texto",
+      "description": "Transcribe en español audio MP3 y notas de voz de WhatsApp localmente con Whisper. La calidad equilibrada y TXT son gratis; PRO añade Word, PDF y subtítulos por 5,99 € al año."
     }
   },
   "pro": {
@@ -123,7 +145,7 @@
       "adFree": "Sin anuncios de Google AdSense",
       "unlimitedBatch": "Lotes ampliados: hasta 20 archivos por lote (3 en Free)",
       "largeVideos": "La compresión de vídeo hasta 50 MB está incluida también en Free",
-      "ocrExpanded": "OCR ampliado: sin el tope de 2 páginas por sesión",
+      "ocrExpanded": "OCR ampliado: sin el tope de 5 imágenes o páginas al día",
       "studioBeta": "PDF Studio Beta incluido: editar texto, añadir texto, tipografía y color",
       "priority": "Procesamiento prioritario — Próximamente"
     },
@@ -138,7 +160,7 @@
       },
       "ocr": {
         "title": "Límite de OCR alcanzado",
-        "description": "La versión gratuita permite extraer texto de hasta 2 páginas por sesión. Con PRO no existe ese tope."
+        "description": "La versión gratuita permite extraer texto de hasta 5 imágenes o páginas al día. Con PRO no existe ese tope."
       },
       "general": {
         "title": "Función PRO",
@@ -169,7 +191,11 @@
     "seoTitle": "Planes y precios | Gratis y PRO | ConvertMyFilePro",
     "seoDescription": "Compara el plan Free y el plan PRO de ConvertMyFilePro: herramientas gratuitas, PDF Studio Beta, límites ampliados, OCR ampliado y sin publicidad por 5,99 € al año.",
     "perYear": "/ año",
-    "badges": { "available": "Disponible", "beta": "Beta", "soon": "Próximamente" },
+    "badges": {
+      "available": "Disponible",
+      "beta": "Beta",
+      "soon": "Próximamente"
+    },
     "free": {
       "name": "Free",
       "period": "para siempre",
@@ -186,12 +212,14 @@
       "cta": "Activar PRO · {{price}}/año",
       "checkoutNote": "Pago gestionado por Stripe. Suscripción anual: revisa el importe final antes de pagar.",
       "active": "PRO activo · hasta {{date}}",
-      "activeHint": "Acceso guardado en este navegador. Para usarlo en otro dispositivo, contacta con soporte."
+      "activeHint": "Acceso guardado en este navegador. Para usarlo en otro dispositivo, contacta con soporte.",
+      "ownerActive": "Acceso Owner activo",
+      "betaActive": "PRO Beta activo hasta {{date}}"
     },
     "features": {
       "freeLimits": {
         "title": "Herramientas gratuitas con sus límites actuales",
-        "description": "Hasta {{freeBatch}} archivos por lote donde la herramienta lo permite, vídeos de {{freeVideo}} MB y {{freeOcr}} páginas OCR por sesión."
+        "description": "Hasta {{freeBatch}} archivos por lote donde la herramienta lo permite, vídeos de {{freeVideo}} MB y {{freeOcr}} imágenes o páginas OCR al día."
       },
       "studioReplace": {
         "title": "PDF Studio: sustitución básica de texto",
@@ -223,7 +251,7 @@
       },
       "ocr": {
         "title": "OCR ampliado",
-        "description": "Sin el tope de {{freeOcr}} páginas por sesión de la versión gratuita."
+        "description": "Sin el tope de {{freeOcr}} imágenes o páginas al día de la versión gratuita."
       },
       "studio": {
         "title": "PDF Studio Beta incluido",
@@ -240,6 +268,34 @@
       "priority": {
         "title": "Procesamiento prioritario",
         "description": "Pendiente de implementación; no se anuncia como disponible."
+      },
+      "audioTextFree": {
+        "title": "Transcripción de audio gratis",
+        "description": "Calidad equilibrada, hasta 5 minutos por archivo y 2 transcripciones diarias; incluye exportación TXT. El audio se procesa localmente."
+      },
+      "audioTextPro": {
+        "title": "Calidad alta y exportaciones de audio",
+        "description": "Transcribe audios de hasta 60 minutos y exporta Word (DOCX), PDF y subtítulos SRT/VTT por 5,99 € al año."
+      },
+      "freeExcel": {
+        "title": "Excel Tools gratis",
+        "description": "Operaciones de texto en una hoja y rango, con vista previa."
+      },
+      "freeAudio": {
+        "title": "Transcripción local",
+        "description": "2 audios al día, hasta 5 minutos cada uno; exportación TXT."
+      },
+      "textHtml": {
+        "title": "Text Tools y HTML Studio",
+        "description": "Edición y limpieza de texto y HTML local."
+      },
+      "excelPro": {
+        "title": "Excel Tools PRO",
+        "description": "Múltiples rangos, operaciones encadenadas y edición por lotes."
+      },
+      "audioPro": {
+        "title": "Transcripción PRO",
+        "description": "Hasta 60 minutos por archivo, calidad alta y exportaciones avanzadas."
       }
     },
     "notes": {
@@ -258,11 +314,26 @@
     },
     "faq": {
       "items": [
-        { "question": "¿Cómo se activa PRO después del pago?", "answer": "Stripe te devuelve a la página de confirmación con el identificador de la sesión. Comprobamos el pago con Stripe y activamos PRO en este navegador." },
-        { "question": "¿Cuánto dura el acceso PRO?", "answer": "El acceso en el navegador dura 12 meses desde el pago. La suscripción anual se gestiona en Stripe; la renovación no amplía automáticamente el acceso guardado en el navegador." },
-        { "question": "¿PRO funciona en varios dispositivos?", "answer": "No. El estado PRO se guarda en el navegador donde se activó. Si cambias de dispositivo o borras los datos del navegador, contacta con soporte con tu ID de sesión de Stripe." },
-        { "question": "¿Qué límites tiene el plan Free?", "answer": "Hasta {{freeBatch}} archivos por lote, vídeos de {{freeVideo}} MB y {{freeOcr}} páginas OCR por sesión, con anuncios." },
-        { "question": "¿Puedo cancelar la suscripción?", "answer": "La suscripción se gestiona en Stripe. Escríbenos a info@ConvertMyFilePro.com si necesitas ayuda con la cancelación." }
+        {
+          "question": "¿Cómo se activa PRO después del pago?",
+          "answer": "Stripe te devuelve a la página de confirmación con el identificador de la sesión. Comprobamos el pago con Stripe y activamos PRO en este navegador."
+        },
+        {
+          "question": "¿Cuánto dura el acceso PRO?",
+          "answer": "El acceso en el navegador dura 12 meses desde el pago. La suscripción anual se gestiona en Stripe; la renovación no amplía automáticamente el acceso guardado en el navegador."
+        },
+        {
+          "question": "¿PRO funciona en varios dispositivos?",
+          "answer": "No. El estado PRO se guarda en el navegador donde se activó. Si cambias de dispositivo o borras los datos del navegador, contacta con soporte con tu ID de sesión de Stripe."
+        },
+        {
+          "question": "¿Qué límites tiene el plan Free?",
+          "answer": "Hasta {{freeBatch}} archivos por lote, vídeos de {{freeVideo}} MB y {{freeOcr}} imágenes o páginas OCR al día, con anuncios."
+        },
+        {
+          "question": "¿Puedo cancelar la suscripción?",
+          "answer": "La suscripción se gestiona en Stripe. Escríbenos a info@ConvertMyFilePro.com si necesitas ayuda con la cancelación."
+        }
       ]
     },
     "support": "¿Dudas sobre los planes? Escríbenos:"
@@ -273,8 +344,14 @@
         "title": "Herramientas de Imagen",
         "description": "Convierte, redimensiona, comprime y mejora tus imágenes"
       },
-      "audio": { "title": "Herramientas de Audio", "description": "Convierte formatos WAV, FLAC, OGG y MP3." },
-      "video": { "title": "Herramientas de Vídeo", "description": "Comprime vídeos para compartirlos fácilmente." },
+      "audio": {
+        "title": "Herramientas de Audio",
+        "description": "Convierte formatos WAV, FLAC, OGG y MP3."
+      },
+      "video": {
+        "title": "Herramientas de Vídeo",
+        "description": "Comprime vídeos para compartirlos fácilmente."
+      },
       "pdf": {
         "title": "Herramientas PDF",
         "description": "Une, divide, comprime y convierte archivos PDF"
@@ -308,9 +385,21 @@
     },
     "webpToPng": {
       "title": "WEBP a PNG",
-      "description": "Convierte imágenes WEBP a formato PNG",
+      "description": "Convierte imágenes WEBP a PNG con transparencia",
       "seoTitle": "Convertir WEBP a PNG Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Convertidor gratuito de WEBP a PNG en línea. Convierte imágenes WEBP a formato PNG con transparencia. Rápido, seguro y sin subida de archivos."
+      "seoDescription": "Conversor gratuito de WEBP a PNG. Convierte imágenes WEBP a PNG con transparencia. Rápido, seguro, sin subir archivos.",
+      "faq1": {
+        "q": "¿Qué es el formato WEBP?",
+        "a": "WEBP es un formato moderno de Google que ofrece compresión superior para imágenes web."
+      },
+      "faq2": {
+        "q": "¿Por qué convertir WEBP a PNG?",
+        "a": "PNG es compatible con todos los editores y plataformas. Convertir asegura que puedas editar la imagen en cualquier lugar."
+      },
+      "faq3": {
+        "q": "¿Afecta la conversión WEBP a PNG a la calidad?",
+        "a": "No. PNG usa compresión sin pérdida. El archivo resultante será más grande que el WEBP original."
+      }
     },
     "heicToJpg": {
       "title": "HEIC a JPG",
@@ -485,7 +574,12 @@
         "unverifiable": "El motor no pudo verificar el resultado del cambio: se ha conservado el documento original intacto."
       }
     },
-    "xlsxToPdf": { "title": "XLSX a PDF", "description": "Convierte hojas de cálculo de Excel a PDF.", "seoTitle": "Convertir Excel XLSX a PDF Online Gratis | ConvertMyFilePro", "seoDescription": "Convierte hojas de cálculo de Excel a PDF de forma gratuita y privada desde tu navegador." },
+    "xlsxToPdf": {
+      "title": "XLSX a PDF",
+      "description": "Convierte hojas de cálculo de Excel a PDF.",
+      "seoTitle": "Convertir Excel XLSX a PDF Online Gratis | ConvertMyFilePro",
+      "seoDescription": "Convierte hojas de cálculo de Excel a PDF de forma gratuita y privada desde tu navegador."
+    },
     "docxToPdf": {
       "title": "DOCX a PDF",
       "description": "Convierte documentos Word a formato PDF",
@@ -506,9 +600,9 @@
     },
     "ocr": {
       "title": "OCR - Imagen a Texto",
-      "description": "Extrae texto de imágenes usando OCR",
+      "description": "Extrae texto de imágenes y PDF escaneados con OCR gratuito, varios idiomas y exportación Word o TXT",
       "seoTitle": "OCR Online Gratis | Extraer Texto de Imagen | ConvertMyFilePro",
-      "seoDescription": "Herramienta OCR gratuita en línea. Extrae texto de imágenes y documentos escaneados. Soporta múltiples idiomas. Rápido y seguro.",
+      "seoDescription": "OCR gratis en tu navegador: imágenes, PDF escaneados, varios idiomas y lotes. Mejora contraste, edita y descarga TXT o Word. PRO solo amplía la cantidad.",
       "extracting": "Extrayendo texto...",
       "result": "Texto Extraído",
       "noText": "No se encontró texto en la imagen",
@@ -549,81 +643,210 @@
       "description": "Convierte subtítulos SRT a formato WebVTT",
       "seoTitle": "Convertir SRT a VTT Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de SRT a VTT. Convierte subtítulos SubRip a WebVTT al instante. Privado, sin subir archivos.",
-      "faq1": { "q": "¿Cuál es la diferencia entre SRT y VTT?", "a": "SRT (SubRip) usa comas para milisegundos (00:00:01,000) mientras que VTT (WebVTT) usa puntos (00:00:01.000). VTT además soporta opciones de estilo como posición y colores." },
-      "faq2": { "q": "¿Perderé información de sincronización?", "a": "No. La conversión conserva todos los tiempos, contenido y formato. Solo cambia el delimitador de milisegundos de coma a punto." },
-      "faq3": { "q": "¿Puedo convertir varios SRT a la vez?", "a": "Sí. Puedes convertir hasta 20 archivos SRT a VTT simultáneamente." }
+      "faq1": {
+        "q": "¿Cuál es la diferencia entre SRT y VTT?",
+        "a": "SRT (SubRip) usa comas para milisegundos (00:00:01,000) mientras que VTT (WebVTT) usa puntos (00:00:01.000). VTT además soporta opciones de estilo como posición y colores."
+      },
+      "faq2": {
+        "q": "¿Perderé información de sincronización?",
+        "a": "No. La conversión conserva todos los tiempos, contenido y formato. Solo cambia el delimitador de milisegundos de coma a punto."
+      },
+      "faq3": {
+        "q": "¿Puedo convertir varios SRT a la vez?",
+        "a": "Sí. Puedes convertir hasta 20 archivos SRT a VTT simultáneamente."
+      }
     },
     "vttToSrt": {
       "title": "VTT a SRT",
       "description": "Convierte subtítulos WebVTT a formato SRT",
       "seoTitle": "Convertir VTT a SRT Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de VTT a SRT. Convierte subtítulos WebVTT a SubRip al instante. Privado, sin subir archivos.",
-      "faq1": { "q": "¿Por qué convertir VTT a SRT?", "a": "Muchos reproductores y editores de vídeo prefieren SRT. Es el formato más compatible con diferentes dispositivos y plataformas." },
-      "faq2": { "q": "¿Cambia la sincronización al convertir?", "a": "No. Todos los tiempos y texto se mantienen exactamente igual. Solo cambia el formato." },
-      "faq3": { "q": "¿Pierdo el estilo visual de VTT?", "a": "SRT solo admite texto plano sin estilos. Cualquier configuración de posición, color o fuente de VTT se elimina durante la conversión." }
+      "faq1": {
+        "q": "¿Por qué convertir VTT a SRT?",
+        "a": "Muchos reproductores y editores de vídeo prefieren SRT. Es el formato más compatible con diferentes dispositivos y plataformas."
+      },
+      "faq2": {
+        "q": "¿Cambia la sincronización al convertir?",
+        "a": "No. Todos los tiempos y texto se mantienen exactamente igual. Solo cambia el formato."
+      },
+      "faq3": {
+        "q": "¿Pierdo el estilo visual de VTT?",
+        "a": "SRT solo admite texto plano sin estilos. Cualquier configuración de posición, color o fuente de VTT se elimina durante la conversión."
+      }
     },
     "txtToSrt": {
       "title": "TXT a SRT",
       "description": "Convierte texto plano a subtítulos SRT",
       "seoTitle": "Convertir TXT a SRT Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de TXT a SRT. Convierte texto plano en subtítulos SRT. Rápido, privado, sin descargas.",
-      "faq1": { "q": "¿Cómo funciona la conversión de TXT a SRT?", "a": "La herramienta divide tu texto en segmentos basados en párrafos. Cada segmento se convierte en un bloque de subtítulo con tiempo calculado automáticamente según la velocidad de lectura." },
-      "faq2": { "q": "¿Puedo ajustar los tiempos?", "a": "El tiempo automático usa ~15 caracteres por segundo. Para tiempos precisos, recomendamos usar un editor SRT después de la conversión." },
-      "faq3": { "q": "¿Para qué sirve TXT a SRT?", "a": "Perfecto para crear subtítulos desde transcripciones, guiones o letras. Ideal para youtubers, educadores y creadores de contenido." }
+      "faq1": {
+        "q": "¿Cómo funciona la conversión de TXT a SRT?",
+        "a": "La herramienta divide tu texto en segmentos basados en párrafos. Cada segmento se convierte en un bloque de subtítulo con tiempo calculado automáticamente según la velocidad de lectura."
+      },
+      "faq2": {
+        "q": "¿Puedo ajustar los tiempos?",
+        "a": "El tiempo automático usa ~15 caracteres por segundo. Para tiempos precisos, recomendamos usar un editor SRT después de la conversión."
+      },
+      "faq3": {
+        "q": "¿Para qué sirve TXT a SRT?",
+        "a": "Perfecto para crear subtítulos desde transcripciones, guiones o letras. Ideal para youtubers, educadores y creadores de contenido."
+      }
     },
     "avifToPng": {
       "title": "AVIF a PNG",
       "description": "Convierte imágenes AVIF a PNG con transparencia",
       "seoTitle": "Convertir AVIF a PNG Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de AVIF a PNG. Convierte imágenes AVIF a PNG con soporte de transparencia. Rápido, seguro, sin subir archivos.",
-      "faq1": { "q": "¿Qué es el formato AVIF?", "a": "AVIF es un formato de imagen de nueva generación que ofrece compresión superior comparada con JPEG y WebP." },
-      "faq2": { "q": "¿Por qué convertir AVIF a PNG?", "a": "PNG tiene mayor compatibilidad con navegadores antiguos, editores y redes sociales." },
-      "faq3": { "q": "¿Pierdo calidad al convertir AVIF a PNG?", "a": "No. PNG usa compresión sin pérdida, la calidad se mantiene intacta." }
+      "faq1": {
+        "q": "¿Qué es el formato AVIF?",
+        "a": "AVIF es un formato de imagen de nueva generación que ofrece compresión superior comparada con JPEG y WebP."
+      },
+      "faq2": {
+        "q": "¿Por qué convertir AVIF a PNG?",
+        "a": "PNG tiene mayor compatibilidad con navegadores antiguos, editores y redes sociales."
+      },
+      "faq3": {
+        "q": "¿Pierdo calidad al convertir AVIF a PNG?",
+        "a": "No. PNG usa compresión sin pérdida, la calidad se mantiene intacta."
+      }
     },
     "avifToJpg": {
       "title": "AVIF a JPG",
       "description": "Convierte imágenes AVIF a formato JPG",
       "seoTitle": "Convertir AVIF a JPG Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de AVIF a JPG. Convierte imágenes AVIF a JPEG fácilmente. Rápido, privado, sin subir archivos.",
-      "faq1": { "q": "¿Es AVIF mejor que JPG?", "a": "AVIF ofrece hasta 50% mejor compresión que JPEG. Sin embargo, JPG es compatible universalmente." },
-      "faq2": { "q": "¿Convertir AVIF a JPG reduce calidad?", "a": "JPG usa compresión con pérdida. Nuestra herramienta usa alta calidad para minimizar diferencias." },
-      "faq3": { "q": "¿Qué dispositivos soportan AVIF?", "a": "AVIF funciona en Chrome y Firefox pero no en Safari. Convertir a JPG asegura compatibilidad." }
-    },
-    "webpToPng": {
-      "title": "WEBP a PNG",
-      "description": "Convierte imágenes WEBP a PNG con transparencia",
-      "seoTitle": "Convertir WEBP a PNG Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Conversor gratuito de WEBP a PNG. Convierte imágenes WEBP a PNG con transparencia. Rápido, seguro, sin subir archivos.",
-      "faq1": { "q": "¿Qué es el formato WEBP?", "a": "WEBP es un formato moderno de Google que ofrece compresión superior para imágenes web." },
-      "faq2": { "q": "¿Por qué convertir WEBP a PNG?", "a": "PNG es compatible con todos los editores y plataformas. Convertir asegura que puedas editar la imagen en cualquier lugar." },
-      "faq3": { "q": "¿Afecta la conversión WEBP a PNG a la calidad?", "a": "No. PNG usa compresión sin pérdida. El archivo resultante será más grande que el WEBP original." }
+      "faq1": {
+        "q": "¿Es AVIF mejor que JPG?",
+        "a": "AVIF ofrece hasta 50% mejor compresión que JPEG. Sin embargo, JPG es compatible universalmente."
+      },
+      "faq2": {
+        "q": "¿Convertir AVIF a JPG reduce calidad?",
+        "a": "JPG usa compresión con pérdida. Nuestra herramienta usa alta calidad para minimizar diferencias."
+      },
+      "faq3": {
+        "q": "¿Qué dispositivos soportan AVIF?",
+        "a": "AVIF funciona en Chrome y Firefox pero no en Safari. Convertir a JPG asegura compatibilidad."
+      }
     },
     "flacToMp3": {
       "title": "FLAC a MP3",
       "description": "Convierte archivos de audio FLAC a MP3 comprimido",
       "seoTitle": "Convertir FLAC a MP3 Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de FLAC a MP3. Convierte FLAC sin pérdida a MP3 con compresión con pérdida a 128 o 192 kbps. Privado, sin subida de archivos.",
-      "faq1": { "q": "¿Qué es FLAC?", "a": "FLAC (Free Lossless Audio Codec) es un formato de audio de alta calidad que preserva todos los datos. Los archivos son 3-5 veces más grandes que MP3." },
-      "faq2": { "q": "¿Por qué convertir FLAC a MP3?", "a": "MP3 es mucho más pequeño y compatible con todos los dispositivos, reproductores y apps de mensajería." },
-      "faq3": { "q": "¿Pierdo calidad de audio?", "a": "MP3 usa compresión con pérdida. A 192 kbps la diferencia es casi imperceptible para la mayoría." }
+      "faq1": {
+        "q": "¿Qué es FLAC?",
+        "a": "FLAC (Free Lossless Audio Codec) es un formato de audio de alta calidad que preserva todos los datos. Los archivos son 3-5 veces más grandes que MP3."
+      },
+      "faq2": {
+        "q": "¿Por qué convertir FLAC a MP3?",
+        "a": "MP3 es mucho más pequeño y compatible con todos los dispositivos, reproductores y apps de mensajería."
+      },
+      "faq3": {
+        "q": "¿Pierdo calidad de audio?",
+        "a": "MP3 usa compresión con pérdida. A 192 kbps la diferencia es casi imperceptible para la mayoría."
+      }
     },
     "oggToMp3": {
       "title": "OGG a MP3",
       "description": "Convierte archivos de audio OGG Vorbis a MP3",
       "seoTitle": "Convertir OGG a MP3 Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de OGG a MP3. Convierte audio OGG Vorbis a formato MP3. Rápido, privado, sin subida de archivos.",
-      "faq1": { "q": "¿Qué es OGG?", "a": "OGG es un formato contenedor libre que suele contener audio Vorbis. Ofrece mejor compresión que MP3 a la misma calidad." },
-      "faq2": { "q": "¿Por qué convertir OGG a MP3?", "a": "MP3 es el formato más compatible. Convertir OGG a MP3 asegura reproducción en cualquier dispositivo." },
-      "faq3": { "q": "¿Es OGG mejor que MP3?", "a": "OGG Vorbis ofrece calidad ligeramente superior. Pero MP3 es el estándar universal para compartir." }
+      "faq1": {
+        "q": "¿Qué es OGG?",
+        "a": "OGG es un formato contenedor libre que suele contener audio Vorbis. Ofrece mejor compresión que MP3 a la misma calidad."
+      },
+      "faq2": {
+        "q": "¿Por qué convertir OGG a MP3?",
+        "a": "MP3 es el formato más compatible. Convertir OGG a MP3 asegura reproducción en cualquier dispositivo."
+      },
+      "faq3": {
+        "q": "¿Es OGG mejor que MP3?",
+        "a": "OGG Vorbis ofrece calidad ligeramente superior. Pero MP3 es el estándar universal para compartir."
+      }
     },
     "wavToFlac": {
       "title": "WAV a WAV",
       "description": "Convierte archivos de audio a formato WAV sin comprimir",
       "seoTitle": "Convertir WAV a WAV Online Gratis | ConvertMyFilePro",
       "seoDescription": "Conversor gratuito de WAV. Convierte archivos de audio compatibles a WAV PCM en tu navegador. No genera archivos FLAC.",
-      "faq1": { "q": "¿Qué es WAV?", "a": "WAV es un formato de audio sin comprimir desarrollado por Microsoft e IBM. Preserva la calidad total sin pérdida de datos." },
-      "faq2": { "q": "¿Por qué convertir a WAV?", "a": "WAV es el formato estándar para edición de audio profesional. Mantiene calidad PCM de 16-bit completa." },
-      "faq3": { "q": "¿WAV es sin pérdida?", "a": "Sí. WAV es un formato sin pérdida. Los datos de audio se preservan bit por bit." }
+      "faq1": {
+        "q": "¿Qué es WAV?",
+        "a": "WAV es un formato de audio sin comprimir desarrollado por Microsoft e IBM. Preserva la calidad total sin pérdida de datos."
+      },
+      "faq2": {
+        "q": "¿Por qué convertir a WAV?",
+        "a": "WAV es el formato estándar para edición de audio profesional. Mantiene calidad PCM de 16-bit completa."
+      },
+      "faq3": {
+        "q": "¿WAV es sin pérdida?",
+        "a": "Sí. WAV es un formato sin pérdida. Los datos de audio se preservan bit por bit."
+      }
+    },
+    "textTools": {
+      "title": "Herramientas de texto",
+      "description": "Convierte mayúsculas y minúsculas, limpia, ordena y cuenta texto gratis en tu navegador."
+    },
+    "excelTools": {
+      "title": "Herramientas de Excel",
+      "description": "Modifica texto en celdas XLSX sin fórmulas."
+    },
+    "audioToText": {
+      "title": "Audio a texto",
+      "description": "Convierte archivos de audio y mensajes de voz en texto editable, documentos Word y subtítulos mediante IA",
+      "seoTitle": "Audio a Texto con IA Online Gratis | Transcribir Audio | ConvertMyFilePro",
+      "seoDescription": "Transcribe audio y mensajes de voz a texto editable, Word, PDF y subtítulos con IA, directamente en tu navegador. Sin subir tus archivos, rápido y privado.",
+      "intro": "Transcribe tus audios a texto, Word, PDF o subtítulos. Todo se procesa localmente en tu dispositivo: nunca subimos tus archivos.",
+      "privacy": "Tu audio se procesa directamente en tu dispositivo. No subimos tus archivos a ningún servidor.",
+      "privacyModel": "La primera transcripción descarga el modelo de IA (Whisper) y lo guarda en caché. Tu audio nunca sale de tu navegador.",
+      "language": "Idioma",
+      "autoLanguage": "Detección automática",
+      "quality": "Calidad",
+      "qualityFast": "Rápida (recomendada)",
+      "qualityBalanced": "Equilibrada",
+      "qualityHigh": "Alta (PRO)",
+      "qualityFastHelp": "Modelo ligero (whisper-tiny): veloz, ideal para mensajes de voz.",
+      "qualityBalancedHelp": "Modelo equilibrado (whisper-base): buen equilibrio entre velocidad y precisión.",
+      "qualityHighHelp": "Modelo grande (whisper-small): máxima precisión, requiere más recursos del dispositivo.",
+      "fileHelp": "Formatos compatibles con tu navegador: MP3, WAV, OGG, OPUS, M4A, AAC, FLAC y WebM. Hasta {{size}} MB.",
+      "limitSize": "El archivo supera el límite de {{size}} MB.",
+      "duration": "Duración",
+      "start": "Transcribir audio",
+      "transcribing": "Transcribiendo…",
+      "downloadingModel": "Descargando modelo de IA ({{file}})",
+      "processingAudio": "Procesando audio…",
+      "cancel": "Cancelar",
+      "processingShow": "Procesando…",
+      "chunks": "Bloque {{done}} de {{total}}",
+      "editorTitle": "Texto transcrito (editable)",
+      "editorLabel": "Editor de transcripción",
+      "words": "{{count}} palabras",
+      "chars": "{{count}} caracteres",
+      "empty": "No se ha detectado texto. Prueba con otro idioma, otra calidad o un audio más claro.",
+      "copy": "Copiar",
+      "copied": "¡Copiado!",
+      "export": "Exportar",
+      "exportSelect": "Formato de salida",
+      "download": "Descargar",
+      "again": "Nueva transcripción",
+      "free": "Gratis: hasta {{minutes}} minutos por archivo y {{perDay}} transcripciones al día.",
+      "freeRemaining": "Te quedan",
+      "today": "transcripciones hoy",
+      "pro": "PRO: hasta {{minutes}} minutos por archivo, sin límite diario y todas las exportaciones.",
+      "limitMinutes": "En el plan gratuito los audios tienen un máximo de {{minutes}} minutos. Activa PRO para audios más largos.",
+      "limitProMinutes": "El límite de duración por archivo es de {{minutes}} minutos.",
+      "limitDaily": "Has alcanzado el límite gratuito de hoy. Vuelve mañana o activa PRO para transcribir más.",
+      "freeExportOnlyTxt": "En el plan gratuito la exportación disponible es TXT (o copiar el texto).",
+      "noTimestamps": "Whisper no devolvió marcas de tiempo válidas para este audio; la exportación SRT/VTT no está disponible.",
+      "detectedLanguage": "Idioma detectado: {{lang}}",
+      "errorDecode": "No se pudo decodificar este audio. Comprueba el formato y vuelve a intentarlo.",
+      "errorReport": "Ocurrió un problema durante la transcripción. Inténtalo de nuevo. Si persiste, revisa tu conexión o usa otra calidad.",
+      "secureBadge": "100 % local y privado",
+      "formats": "Formatos compatibles",
+      "whatsappHint": "Los audios de voz de WhatsApp (OGG/OPUS) se transcriben directamente, sin salir de tu dispositivo."
+    },
+    "htmlStudio": {
+      "title": "HTML Studio",
+      "description": "Editor visual y de código HTML gratuito en el navegador."
     }
   },
   "toolFaq": {
@@ -843,12 +1066,12 @@
     ],
     "ocr": [
       {
-        "question": "¿Qué límite tiene el OCR Free?",
-        "answer": "Free permite 2 operaciones OCR por sesión; PRO no aplica ese límite. La imagen puede pesar hasta 10 MB."
+        "question": "¿Qué archivos puedo utilizar?",
+        "answer": "Imágenes y PDF de hasta 20 MB."
       },
       {
-        "question": "¿El reconocimiento es siempre exacto?",
-        "answer": "No. Depende de la imagen, el idioma seleccionado y la legibilidad. Revisa el texto."
+        "question": "¿Qué límite tiene el OCR gratuito?",
+        "answer": "5 imágenes o páginas PDF al día; PRO no tiene límite diario. Máximo de 40 imágenes o páginas por tarea."
       }
     ],
     "pdf-studio": [
@@ -871,13 +1094,184 @@
         "answer": "Algunas fuentes subset solo admiten caracteres ya presentes en el documento."
       }
     ],
-    "webp-to-jpg": [{"question":"¿WEBP a JPG mantiene la transparencia?","answer":"No. El formato JPG no admite transparencia y utiliza compresión con pérdida."},{"question":"¿Por qué convertir WebP a JPG?","answer":"Para compartir imágenes con aplicaciones o dispositivos que requieren JPG."}],
-    "heic-to-jpg": [{"question":"¿Se pierde calidad al convertir HEIC a JPG?","answer":"JPG usa compresión con pérdida; el resultado puede perder algunos detalles del archivo HEIC original."},{"question":"¿Necesito instalar software para convertir HEIC?","answer":"No. La conversión se procesa en el navegador; revisa el resultado si el archivo tiene características especiales."}],
-    "compress-pdf": [{"question":"¿La compresión de PDF conserva siempre la calidad?","answer":"No se garantiza una reducción concreta ni una calidad idéntica en todos los documentos; comprueba el resultado."},{"question":"¿Los PDF escaneados también pueden comprimirse?","answer":"Depende de cómo estén almacenadas las imágenes y de la estructura del PDF original."}],
-    "png-to-pdf": [{"question":"¿El PDF conserva la transparencia del PNG?","answer":"El PDF puede representar imágenes transparentes, pero comprueba su apariencia en el visor donde vayas a utilizarlo."},{"question":"¿El texto de la imagen será editable?","answer":"No. Una imagen PNG incorporada a PDF no se convierte automáticamente en texto editable."}],
-    "html-to-pdf": [{"question":"¿Se respetan exactamente todos los estilos del HTML?","answer":"No necesariamente. El diseño de páginas complejas puede variar en el PDF; comprueba tablas, imágenes y saltos de página."},{"question":"¿Puedo convertir una página web mediante su URL?","answer":"Esta herramienta está orientada a archivos HTML; no promete capturar ni descargar sitios web por URL."}],
-    "mp4-to-mp3": [{"question":"¿Qué se extrae de un MP4?","answer":"Se descodifica la pista de audio disponible y se convierte a MP3; no se incluye vídeo en la descarga."},{"question":"¿La extracción de audio es sin pérdida?","answer":"No. MP3 usa compresión con pérdida y puede reducir la calidad del audio original."}],
-    "ocr-image-to-text": [{"question":"¿El OCR garantiza texto sin errores?","answer":"No. La precisión depende de la resolución de la imagen, la tipografía y el idioma seleccionado."},{"question":"¿Qué límite tiene el OCR gratuito?","answer":"Free permite hasta 2 reconocimientos OCR por sesión de pestaña del navegador; PRO no aplica ese límite. Se admiten imágenes de hasta 10 MB."}]
+    "webp-to-jpg": [
+      {
+        "question": "¿WEBP a JPG mantiene la transparencia?",
+        "answer": "No. El formato JPG no admite transparencia y utiliza compresión con pérdida."
+      },
+      {
+        "question": "¿Por qué convertir WebP a JPG?",
+        "answer": "Para compartir imágenes con aplicaciones o dispositivos que requieren JPG."
+      }
+    ],
+    "heic-to-jpg": [
+      {
+        "question": "¿Se pierde calidad al convertir HEIC a JPG?",
+        "answer": "JPG usa compresión con pérdida; el resultado puede perder algunos detalles del archivo HEIC original."
+      },
+      {
+        "question": "¿Necesito instalar software para convertir HEIC?",
+        "answer": "No. La conversión se procesa en el navegador; revisa el resultado si el archivo tiene características especiales."
+      }
+    ],
+    "compress-pdf": [
+      {
+        "question": "¿La compresión de PDF conserva siempre la calidad?",
+        "answer": "No se garantiza una reducción concreta ni una calidad idéntica en todos los documentos; comprueba el resultado."
+      },
+      {
+        "question": "¿Los PDF escaneados también pueden comprimirse?",
+        "answer": "Depende de cómo estén almacenadas las imágenes y de la estructura del PDF original."
+      }
+    ],
+    "png-to-pdf": [
+      {
+        "question": "¿El PDF conserva la transparencia del PNG?",
+        "answer": "El PDF puede representar imágenes transparentes, pero comprueba su apariencia en el visor donde vayas a utilizarlo."
+      },
+      {
+        "question": "¿El texto de la imagen será editable?",
+        "answer": "No. Una imagen PNG incorporada a PDF no se convierte automáticamente en texto editable."
+      }
+    ],
+    "html-to-pdf": [
+      {
+        "question": "¿Se respetan exactamente todos los estilos del HTML?",
+        "answer": "No necesariamente. El diseño de páginas complejas puede variar en el PDF; comprueba tablas, imágenes y saltos de página."
+      },
+      {
+        "question": "¿Puedo convertir una página web mediante su URL?",
+        "answer": "Esta herramienta está orientada a archivos HTML; no promete capturar ni descargar sitios web por URL."
+      }
+    ],
+    "mp4-to-mp3": [
+      {
+        "question": "¿Qué se extrae de un MP4?",
+        "answer": "Se descodifica la pista de audio disponible y se convierte a MP3; no se incluye vídeo en la descarga."
+      },
+      {
+        "question": "¿La extracción de audio es sin pérdida?",
+        "answer": "No. MP3 usa compresión con pérdida y puede reducir la calidad del audio original."
+      }
+    ],
+    "ocr-image-to-text": [
+      {
+        "question": "¿Qué archivos puedo utilizar?",
+        "answer": "Imágenes y PDF de hasta 20 MB."
+      },
+      {
+        "question": "¿Qué límite tiene el OCR gratuito?",
+        "answer": "5 imágenes o páginas PDF al día; PRO no tiene límite diario. Máximo de 40 imágenes o páginas por tarea."
+      }
+    ],
+    "audio-to-text": [
+      {
+        "question": "¿Cómo se procesa mi audio?",
+        "answer": "Tu audio se decodifica y transcribe completamente en tu dispositivo con el modelo Whisper. No subimos tus archivos a ningún servidor."
+      },
+      {
+        "question": "¿Qué formatos de audio acepta?",
+        "answer": "MP3, WAV, OGG, OPUS, M4A, AAC, FLAC y WebM según tu navegador. También notas de voz de WhatsApp."
+      },
+      {
+        "question": "¿Qué idiomas soporta?",
+        "answer": "Detección automática y selección manual de español, catalán, inglés, alemán, francés, italiano y portugués."
+      },
+      {
+        "question": "¿Es gratis y privado?",
+        "answer": "Sí. El plan gratuito permite 5 minutos por archivo y 2 transcripciones al día, todo procesado localmente en tu navegador."
+      }
+    ],
+    "whatsapp-audio-to-text": [
+      {
+        "question": "¿Cómo guardo una nota de voz de WhatsApp?",
+        "answer": "En iPhone, mantén pulsado el mensaje, toca Compartir y elige Guardar en Archivos. En Android, mantén pulsado y compártelo con un gestor de archivos o guárdalo en el dispositivo; los menús varían según la versión."
+      },
+      {
+        "question": "¿Se sube la nota de voz a Internet?",
+        "answer": "No. El audio seleccionado se decodifica y transcribe en tu dispositivo. El navegador puede descargar el modelo Whisper una vez; no sube la grabación."
+      },
+      {
+        "question": "¿Puedo transcribir audio OGG u OPUS de WhatsApp?",
+        "answer": "La herramienta admite OGG y OPUS si tu navegador puede decodificar el archivo. Las notas exportadas por WhatsApp pueden usar cualquiera de los dos formatos."
+      },
+      {
+        "question": "¿Puedo descargar un Word gratis?",
+        "answer": "Free incluye transcripción equilibrada y exportación TXT. PRO añade DOCX, PDF, SRT y VTT y transcripción de calidad alta por 5,99 € al año."
+      }
+    ],
+    "whatsapp-audio-to-word": [
+      {
+        "question": "¿Cómo obtengo un Word de una nota de voz de WhatsApp?",
+        "answer": "Guarda la nota de voz en tu dispositivo, transcríbela con la herramienta local, revisa el texto y selecciona DOCX. La exportación DOCX requiere PRO."
+      },
+      {
+        "question": "¿Puedo editar la transcripción antes de exportarla?",
+        "answer": "Sí. El transcriptor incluye un campo de texto editable para corregir nombres y puntuación antes de descargar el documento."
+      },
+      {
+        "question": "¿Se envía el audio a un servidor?",
+        "answer": "No. La decodificación y transcripción se realizan en tu navegador. El modelo puede descargarse y guardarse en caché la primera vez."
+      },
+      {
+        "question": "¿La calidad equilibrada es gratuita?",
+        "answer": "Sí. La calidad equilibrada está disponible en Free. PRO cuesta 5,99 € al año e incluye calidad alta y exportaciones DOCX, PDF, SRT y VTT."
+      }
+    ],
+    "mp3-to-text": [
+      {
+        "question": "¿Cómo transcribo un MP3 a texto?",
+        "answer": "Selecciona el MP3, elige un idioma o detección automática e inicia la transcripción. Puedes editar y copiar el resultado o elegir un formato disponible."
+      },
+      {
+        "question": "¿Se sube el audio MP3?",
+        "answer": "No. El audio se decodifica y transcribe localmente en tu navegador. Solo puede descargarse el modelo Whisper la primera vez."
+      },
+      {
+        "question": "¿Transcribe grabaciones MP3 en español?",
+        "answer": "Sí. Selecciona español o usa la detección automática. Revisa nombres, cifras y puntuación: la precisión depende de la grabación."
+      },
+      {
+        "question": "¿Qué calidad y formatos son gratis?",
+        "answer": "La calidad equilibrada y la exportación TXT están disponibles gratis. PRO por 5,99 €/año añade calidad alta y exportaciones DOCX, PDF, SRT y VTT."
+      }
+    ],
+    "audio-to-word": [
+      {
+        "question": "¿Cómo convierto una grabación de audio en Word?",
+        "answer": "Carga un formato de audio compatible, transcríbelo, edita el texto reconocido y elige la exportación DOCX. Word está disponible con PRO."
+      },
+      {
+        "question": "¿Qué formatos de audio puedo usar?",
+        "answer": "MP3, WAV, OGG, OPUS, M4A, AAC, FLAC y WebM pueden funcionar si tu navegador los admite."
+      },
+      {
+        "question": "¿La grabación sale de mi dispositivo?",
+        "answer": "No. El audio se procesa en el navegador. La descarga del modelo es independiente de tu grabación."
+      },
+      {
+        "question": "¿Puedo usar la calidad equilibrada gratis?",
+        "answer": "Sí. La calidad equilibrada es gratis dentro de los límites de duración y uso diario. PRO cuesta 5,99 € al año e incluye exportaciones DOCX, PDF, SRT y VTT."
+      }
+    ],
+    "audio-to-srt": [
+      {
+        "question": "¿El SRT incluye marcas de tiempo?",
+        "answer": "Los subtítulos SRT usan los segmentos temporizados que devuelve Whisper. Si el motor no proporciona tiempos utilizables, la exportación temporizada no está disponible en vez de inventar una duración para toda la grabación."
+      },
+      {
+        "question": "¿Puedo crear subtítulos SRT para cualquier vídeo?",
+        "answer": "La herramienta solo transcribe el audio. Compara los subtítulos con el vídeo y ajusta tiempos o saltos de línea en un editor si hace falta."
+      },
+      {
+        "question": "¿La exportación SRT es gratis?",
+        "answer": "La transcripción equilibrada y TXT son gratis. SRT, VTT y calidad alta son PRO por 5,99 € al año."
+      },
+      {
+        "question": "¿Se sube mi audio?",
+        "answer": "No. El audio se decodifica y transcribe en tu navegador; el modelo Whisper puede descargarse aparte la primera vez."
+      }
+    ]
   },
   "faq": {
     "title": "Preguntas Frecuentes",
@@ -896,21 +1290,47 @@
     "quality": {
       "question": "¿Se verá afectada la calidad de mi imagen?",
       "answer": "Nuestras herramientas están diseñadas para mantener la mayor calidad posible. Para compresión, puedes ajustar el control deslizante de calidad para encontrar el equilibrio perfecto."
-    }
+    },
+    "helpCenterLink": "Ver todas las preguntas frecuentes y el centro de ayuda"
   },
   "ads": {
     "advertisement": "Publicidad"
   },
   "legal": {
-    "privacy": { "intro": "Respetamos tu privacidad. Las herramientas de conversión procesan los archivos en tu navegador y no los suben a nuestros servidores." },
-    "terms": { "intro": "Al utilizar ConvertMyFilePro, aceptas usar el servicio de forma responsable. Las herramientas se ofrecen tal como están." },
-    "privacyProcessing": { "title": "Procesamiento de archivos", "text": "Los archivos seleccionados se procesan localmente en tu navegador y no se transmiten a nuestros servidores para su conversión." },
-    "privacyStorage": { "title": "Datos y almacenamiento", "text": "La configuración de idioma y el estado de la cuenta pueden guardarse localmente en tu dispositivo. Puedes borrarlos desde la configuración del navegador." },
-    "privacyFeedback": {"title":"Notificaciones de fallos","text":"Si decides notificar un fallo, enviamos al soporte tu mensaje, la herramienta, el idioma, tu correo y, si la proporcionas, la captura mediante Brevo para investigar el problema y responderte. La captura se prepara en tu navegador y solo se envía tras tu consentimiento. No adjuntamos automáticamente los archivos que conviertes. Oculta los datos privados antes de enviar una captura. El permiso para recibir novedades y ofertas por email sobre los productos y servicios digitales de Tramasonic es independiente y opcional; si no lo marcas, no autorizas esas comunicaciones. Registramos tu elección junto a la incidencia, pero no te suscribimos automáticamente. Puedes retirar tu permiso escribiendo a info@convertmyfilepro.com."},
-    "privacyContact": { "title": "Contacto", "text": "Para preguntas sobre privacidad, escribe a info@ConvertMyFilePro.com." },
-    "termsService": { "title": "Uso del servicio", "text": "El servicio se proporciona para ayudar con conversiones de archivos personales y legítimas. No garantizamos disponibilidad ininterrumpida." },
-    "termsFiles": { "title": "Tus archivos", "text": "Eres responsable de contar con los derechos necesarios para procesar los archivos que elijas." },
-    "termsContact": { "title": "Contacto", "text": "Para consultas sobre estas condiciones, escribe a info@ConvertMyFilePro.com." }
+    "privacy": {
+      "intro": "Respetamos tu privacidad. Las herramientas de conversión procesan los archivos en tu navegador y no los suben a nuestros servidores."
+    },
+    "terms": {
+      "intro": "Al utilizar ConvertMyFilePro, aceptas usar el servicio de forma responsable. Las herramientas se ofrecen tal como están."
+    },
+    "privacyProcessing": {
+      "title": "Procesamiento de archivos",
+      "text": "Los archivos seleccionados se procesan localmente en tu navegador y no se transmiten a nuestros servidores para su conversión."
+    },
+    "privacyStorage": {
+      "title": "Datos y almacenamiento",
+      "text": "La configuración de idioma y el estado de la cuenta pueden guardarse localmente en tu dispositivo. Puedes borrarlos desde la configuración del navegador."
+    },
+    "privacyFeedback": {
+      "title": "Notificaciones de fallos",
+      "text": "Si decides notificar un fallo, enviamos al soporte tu mensaje, la herramienta, el idioma, tu correo y, si la proporcionas, la captura mediante Brevo para investigar el problema y responderte. La captura se prepara en tu navegador y solo se envía tras tu consentimiento. No adjuntamos automáticamente los archivos que conviertes. Oculta los datos privados antes de enviar una captura. El permiso para recibir novedades y ofertas por email sobre los productos y servicios digitales de Tramasonic es independiente y opcional; si no lo marcas, no autorizas esas comunicaciones. Registramos tu elección junto a la incidencia, pero no te suscribimos automáticamente. Puedes retirar tu permiso escribiendo a info@convertmyfilepro.com."
+    },
+    "privacyContact": {
+      "title": "Contacto",
+      "text": "Para preguntas sobre privacidad, escribe a info@ConvertMyFilePro.com."
+    },
+    "termsService": {
+      "title": "Uso del servicio",
+      "text": "El servicio se proporciona para ayudar con conversiones de archivos personales y legítimas. No garantizamos disponibilidad ininterrumpida."
+    },
+    "termsFiles": {
+      "title": "Tus archivos",
+      "text": "Eres responsable de contar con los derechos necesarios para procesar los archivos que elijas."
+    },
+    "termsContact": {
+      "title": "Contacto",
+      "text": "Para consultas sobre estas condiciones, escribe a info@ConvertMyFilePro.com."
+    }
   },
   "footer": {
     "tagline": "Herramientas rápidas y seguras de conversión de archivos que funcionan en tu navegador.",
@@ -937,9 +1357,12 @@
     "navigation": {
       "pageNotFound": "Página no encontrada"
     },
-    "ocr": { "confidence": "Confianza del reconocimiento" },
+    "ocr": {
+      "confidence": "Confianza del reconocimiento"
+    },
     "image": {
-      "auto": "Automático", "qualitySizeHint": "Mayor calidad suele significar un archivo más grande."
+      "auto": "Automático",
+      "qualitySizeHint": "Mayor calidad suele significar un archivo más grande."
     },
     "upload": {
       "filesSelected": "Archivos seleccionados: {{count}}",
@@ -960,7 +1383,9 @@
       "downloadAllZip": "Descargar todos (.ZIP)",
       "convertMore": "Convertir más",
       "conversionFailed": "La conversión ha fallado.",
-      "zipFailed": "No se ha podido generar el archivo ZIP.", "filesConverted": "{{count}} archivos convertidos", "zipHint": "Descárgalos juntos en un archivo ZIP."
+      "zipFailed": "No se ha podido generar el archivo ZIP.",
+      "filesConverted": "{{count}} archivos convertidos",
+      "zipHint": "Descárgalos juntos en un archivo ZIP."
     },
     "audio": {
       "qualityLabel": "Calidad de audio (bitrate)",

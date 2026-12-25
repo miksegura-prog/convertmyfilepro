@@ -28,8 +28,8 @@ const ProSuccess: React.FC = () => {
 
         if (data.success) {
           // Activate PRO status in localStorage
-          activatePro(sessionId, data.expiresAt || undefined);
-          setStatus('success');
+          if (await activatePro(sessionId)) { setStatus('success'); }
+          else { setStatus('error'); setErrorMsg(t('pro.success.verifyFailed')); }
         } else {
           setStatus('error');
           setErrorMsg(data.error || t('pro.success.verifyFailed'));

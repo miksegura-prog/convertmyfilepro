@@ -1,5 +1,8 @@
+import { contentGuide1 } from "./texto-mayusculas-minusculas-guide";
+import { contentGuide2 } from "./limpiar-textos-traduccion-guide";
+import { contentGuide3 } from "./editor-html-online-guide";
+import { contentGuide4 } from "./contenido-blogs-redes-guide";
 import type { BlogPost } from '../types';
-
 import { wavToMp3Guide } from './convertir-wav-a-mp3-navegador-guide';
 import { compressVideoGuide } from './comprimir-video-para-whatsapp-sin-perder-calidad-guide';
 import { docxToPdfGuide } from './convertir-word-docx-a-pdf-sin-word-guide';
@@ -10,65 +13,30 @@ import { splitPdfGuide } from './dividir-paginas-pdf-extraer-documentos-guide';
 import { jpgToPdfGuide } from './convertir-imagenes-jpg-a-pdf-alta-calidad-guide';
 import { compressImageGuide } from './comprimir-imagenes-web-sin-perder-nitidez-guide';
 import { pngJpgFormatsGuide } from './convertir-png-a-jpg-y-viceversa-guia-formatos-guide';
+import { audioGuide1 } from './whatsapp-a-texto-gratis-guide';
+import { audioGuide2 } from './whatsapp-a-word-guide';
+import { audioGuide3 } from './transcribir-mp3-ia-guide';
+import { audioGuide4 } from './generar-subtitulos-srt-guide';
+import { audioGuide5 } from './transcribir-audio-privado-guide';
+import { audioGuide6 } from './entrevistas-a-word-guide';
+import { audioGuide7 } from './transcribir-reuniones-ia-guide';
+import { audioGuide8 } from './ogg-opus-a-texto-guide';
+import { audioGuide9 } from './srt-vtt-diferencias-guide';
+import { audioGuide10 } from './whisper-en-navegador-guide';
 
-export const blogPosts: BlogPost[] = [
-  wavToMp3Guide,
-  compressVideoGuide,
-  docxToPdfGuide,
-  xlsxToPdfGuide,
-  ocrGuide,
-  mergePdfGuide,
-  splitPdfGuide,
-  jpgToPdfGuide,
-  compressImageGuide,
-  pngJpgFormatsGuide
-];
+import { excelGuide1 } from './excel-mayusculas-minusculas-guide';
+import { excelGuide2 } from './excel-primera-letra-minuscula-guide';
+import { excelGuide3 } from './excel-modificar-rangos-guide';
+import { excelGuide4 } from './excel-limpiar-texto-guide';
+import { excelGuide5 } from './excel-buscar-reemplazar-rangos-guide';
+import { excelGuide6 } from './excel-limpiar-glosarios-guide';
 
-export {
-  wavToMp3Guide,
-  compressVideoGuide,
-  docxToPdfGuide,
-  xlsxToPdfGuide,
-  ocrGuide,
-  mergePdfGuide,
-  splitPdfGuide,
-  jpgToPdfGuide,
-  compressImageGuide,
-  pngJpgFormatsGuide
-};
-
-export const getPostBySlug = (slug: string): BlogPost | undefined => {
-  return blogPosts.find(post => post.slug === slug);
-};
-
-export const getPostsByCategory = (category: string): BlogPost[] => {
-  return blogPosts.filter(post =>
-    post.es.category.toLowerCase() === category.toLowerCase() ||
-    post.en.category.toLowerCase() === category.toLowerCase()
-  );
-};
-
-export const getPublishedPosts = (): BlogPost[] => {
-  const today = new Date().toISOString().split('T')[0];
-  return blogPosts.filter(post => post.publishDate <= today);
-};
-
-export const getFeaturedPosts = (): BlogPost[] => {
-  return blogPosts.filter(post => post.featured);
-};
-
-export const getRecentPosts = (count: number = 5): BlogPost[] => {
-  return [...blogPosts]
-    .sort((a, b) => b.publishDate.localeCompare(a.publishDate))
-    .slice(0, count);
-};
-
-export const getAllCategories = (): string[] => {
-  const categories = new Set(blogPosts.map(post => post.es.category));
-  return Array.from(categories);
-};
-
-export const getAllTags = (): string[] => {
-  const tags = new Set(blogPosts.flatMap(post => [...post.es.tags, ...post.en.tags]));
-  return Array.from(tags);
-};
+export const blogPosts: BlogPost[] = [wavToMp3Guide, compressVideoGuide, docxToPdfGuide, xlsxToPdfGuide, ocrGuide, mergePdfGuide, splitPdfGuide, jpgToPdfGuide, compressImageGuide, pngJpgFormatsGuide, audioGuide1, audioGuide2, audioGuide3, audioGuide4, audioGuide5, audioGuide6, audioGuide7, audioGuide8, audioGuide9, audioGuide10, excelGuide1, excelGuide2, excelGuide3, excelGuide4, excelGuide5, excelGuide6, contentGuide1, contentGuide2, contentGuide3, contentGuide4];
+export { wavToMp3Guide, compressVideoGuide, docxToPdfGuide, xlsxToPdfGuide, ocrGuide, mergePdfGuide, splitPdfGuide, jpgToPdfGuide, compressImageGuide, pngJpgFormatsGuide, audioGuide1, audioGuide2, audioGuide3, audioGuide4, audioGuide5, audioGuide6, audioGuide7, audioGuide8, audioGuide9, audioGuide10, excelGuide1, excelGuide2, excelGuide3, excelGuide4, excelGuide5, excelGuide6, contentGuide1, contentGuide2, contentGuide3, contentGuide4 };
+export const getPostBySlug = (slug: string): BlogPost | undefined => blogPosts.find(post => post.slug === slug);
+export const getPostsByCategory = (category: string): BlogPost[] => blogPosts.filter(post => post.es.category.toLowerCase() === category.toLowerCase() || post.en.category.toLowerCase() === category.toLowerCase());
+export const getPublishedPosts = (): BlogPost[] => { const today = new Date().toISOString().split('T')[0]; return blogPosts.filter(post => post.publishDate <= today); };
+export const getFeaturedPosts = (): BlogPost[] => getPublishedPosts().filter(post => post.featured);
+export const getRecentPosts = (count: number = 5): BlogPost[] => [...getPublishedPosts()].sort((a,b) => b.publishDate.localeCompare(a.publishDate)).slice(0,count);
+export const getAllCategories = (): string[] => Array.from(new Set(blogPosts.map(post => post.es.category)));
+export const getAllTags = (): string[] => Array.from(new Set(blogPosts.flatMap(post => [...post.es.tags, ...post.en.tags])));

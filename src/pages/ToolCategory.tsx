@@ -30,6 +30,9 @@ const ToolCategory: React.FC = () => {
       { id: 'compress-pdf', title: t('tools.compressPdf.title'), description: t('tools.compressPdf.description'), category: 'pdf', icon: 'pdf', path: '/convert/compress-pdf', color: 'from-teal-500 to-cyan-500' },
     ],
     documents: [
+      { id: 'excel-tools', title: t('tools.excelTools.title'), description: t('tools.excelTools.description'), category: 'documents', icon: 'doc', path: '/excel-tools', color: 'from-emerald-500 to-teal-600' },
+      { id: 'text-tools', title: t('tools.textTools.title'), description: t('tools.textTools.description'), category: 'documents', icon: 'doc', path: '/text-tools', color: 'from-emerald-500 to-teal-600' },
+      { id: 'html-studio', title: t('tools.htmlStudio.title'), description: t('tools.htmlStudio.description'), category: 'documents', icon: 'doc', path: '/html-studio', color: 'from-emerald-500 to-teal-600' },
       { id: 'docx-to-pdf', title: t('tools.docxToPdf.title'), description: t('tools.docxToPdf.description'), category: 'documents', icon: 'doc', path: '/docx-to-pdf', color: 'from-blue-600 to-indigo-600' },
       { id: 'xlsx-to-pdf', title: t('tools.xlsxToPdf.title'), description: t('tools.xlsxToPdf.description'), category: 'documents', icon: 'doc', path: '/xlsx-to-pdf', color: 'from-emerald-600 to-teal-600' },
       { id: 'txt-to-pdf', title: t('tools.txtToPdf.title'), description: t('tools.txtToPdf.description'), category: 'documents', icon: 'doc', path: '/txt-to-pdf', color: 'from-zinc-500 to-neutral-500' },
@@ -39,6 +42,7 @@ const ToolCategory: React.FC = () => {
       { id: 'txt-to-srt', title: t('tools.txtToSrt.title'), description: t('tools.txtToSrt.description'), category: 'documents', icon: 'doc', path: '/txt-to-srt', color: 'from-violet-500 to-fuchsia-500' },
     ],
     audio: [
+      { id: 'audio-to-text', title: t('tools.audioToText.title'), description: t('tools.audioToText.description'), category: 'audio', icon: 'music', path: '/audio-to-text', color: 'from-emerald-500 to-teal-600' },
       { id: 'wav-to-mp3', title: t('tools.wavToMp3.title'), description: t('tools.wavToMp3.description'), category: 'audio', icon: 'music', path: '/wav-to-mp3', color: 'from-purple-500 to-violet-500' },
       { id: 'flac-to-mp3', title: t('tools.flacToMp3.title'), description: t('tools.flacToMp3.description'), category: 'audio', icon: 'music', path: '/flac-to-mp3', color: 'from-indigo-500 to-blue-500' },
       { id: 'ogg-to-mp3', title: t('tools.oggToMp3.title'), description: t('tools.oggToMp3.description'), category: 'audio', icon: 'music', path: '/ogg-to-mp3', color: 'from-cyan-500 to-blue-500' },
@@ -48,6 +52,7 @@ const ToolCategory: React.FC = () => {
       { id: 'compress-video-whatsapp', title: t('tools.compressVideo.title'), description: t('tools.compressVideo.description'), category: 'video', icon: 'video', path: '/compress-video-whatsapp', color: 'from-green-500 to-emerald-500' },
     ],
     audioVideo: [
+      { id: 'audio-to-text', title: t('tools.audioToText.title'), description: t('tools.audioToText.description'), category: 'audio', icon: 'music', path: '/audio-to-text', color: 'from-emerald-500 to-teal-600' },
       { id: 'wav-to-mp3', title: t('tools.wavToMp3.title'), description: t('tools.wavToMp3.description'), category: 'audio', icon: 'music', path: '/wav-to-mp3', color: 'from-purple-500 to-violet-500' },
       { id: 'compress-video-whatsapp', title: t('tools.compressVideo.title'), description: t('tools.compressVideo.description'), category: 'video', icon: 'video', path: '/compress-video-whatsapp', color: 'from-green-500 to-emerald-500' },
     ]
