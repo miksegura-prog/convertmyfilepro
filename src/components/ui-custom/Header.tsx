@@ -129,23 +129,24 @@ export const Header: React.FC = () => {
     { path: '/pro', label: t('nav.pricing'), icon: Tag },
   ];
   const isActive = (path: string) => location.pathname === path;
+  const currentLanguage = (i18n.resolvedLanguage || i18n.language || 'en').toUpperCase().split('-')[0];
   return (
 <header className="sticky top-0 z-50 w-full bg-white/80 dark:bg-[var(--color-card)]/80 backdrop-blur-xl border-b border-[var(--color-border)]">
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-accent)] flex items-center justify-center">
+        <div className="flex min-h-16 min-w-0 items-center justify-between gap-2 py-2">
+          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-accent)] flex items-center justify-center">
               <FileStack className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-bold text-[var(--color-text)] hidden sm:block">{t('app.name')}</span>
+            <span className="hidden whitespace-nowrap text-xl font-bold text-[var(--color-text)] sm:block">{t('app.name')}</span>
           </Link>
-          <nav className="hidden 2xl:flex items-center gap-0">
+          <nav className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-x-0 gap-y-1 2xl:flex">
             {navItems.map((item) => (
               item.children ? (
                 <DropdownMenu key={item.label}>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="gap-1.5 px-2.5">
-                      <item.icon className="w-4 h-4" />{item.label}<ChevronDown className="w-4 h-4" />
+                    <Button variant="ghost" className="h-9 gap-1 whitespace-nowrap px-2 text-sm">
+                      {item.label}<ChevronDown className="w-3.5 h-3.5 shrink-0" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="center" className="w-52">
@@ -165,50 +166,15 @@ export const Header: React.FC = () => {
                 </DropdownMenu>
               ) : (
                 <Link key={item.path} to={item.path}>
-                  <Button variant="ghost" className={`gap-1.5 px-2.5 ${isActive(item.path) ? 'text-[var(--color-primary)]' : ''}`}>
-                    <item.icon className="w-4 h-4" />{item.label}
+                  <Button variant="ghost" className={`h-9 gap-1 whitespace-nowrap px-2 text-sm ${isActive(item.path) ? 'text-[var(--color-primary)]' : ''}`}>
+                    {item.label}
                   </Button>
                 </Link>
               )
             ))}
-            {/* PRO Button Desktop */}
-            {isPro ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-green-600 dark:text-green-400 font-semibold cursor-default"
-                disabled
-                aria-label={t('pro.active')}
-              >
-                <Crown className="w-4 h-4" />
-                <span className="hidden sm:inline">PRO</span>
-              </Button>
-            ) : (
-              <Button asChild variant="ghost" size="sm" className="gap-1.5 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold">
-                <Link to="/pro">
-                  <Sparkles className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('pro.badge')}</span>
-                </Link>
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm"><Globe className="w-4 h-4" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {supportedLanguages.map((lang) => (
-                  <DropdownMenuItem key={lang.code} onClick={() => changeLanguage(lang.code)}>
-                    <span className="mr-2">{lang.flag}</span>{lang.name}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button variant="ghost" size="sm" onClick={toggle}>
-              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </Button>
           </nav>
-          <div className="flex 2xl:hidden items-center gap-2">
-            {/* Mobile PRO Button */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {/* Shared controls: always visible, independent of navigation width. */}
             {isPro ? (
               <Button
                 variant="ghost"
@@ -223,13 +189,13 @@ export const Header: React.FC = () => {
               <Button asChild variant="ghost" size="sm" className="gap-1.5 text-amber-500 font-semibold">
                 <Link to="/pro" aria-label={t('nav.pricing')}>
                   <Sparkles className="w-4 h-4" />
-                  <span className="sr-only">{t('pro.badge')}</span>
+                  <span className="sr-only 2xl:not-sr-only">PRO</span>
                 </Link>
               </Button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm"><Globe className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="sm" className="shrink-0 gap-1 px-2" aria-label="Language / Idioma"><Globe className="w-4 h-4" /><span className="text-xs font-semibold">{currentLanguage}</span></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {supportedLanguages.map((lang) => (
@@ -239,10 +205,10 @@ export const Header: React.FC = () => {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="sm" onClick={toggle}>
+            <Button variant="ghost" size="sm" className="shrink-0 px-2" onClick={toggle} aria-label="Theme / Tema">
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            <Button variant="ghost" size="sm" className="shrink-0 px-2 2xl:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Menu" aria-expanded={mobileMenuOpen}>
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
           </div>
