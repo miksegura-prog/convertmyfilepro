@@ -1,6 +1,8 @@
 name = "convertmyfilepro"
 main = "src/worker.ts"
 compatibility_date = "2024-11-01"
+# Preserve Owner/Access variables configured in the Cloudflare dashboard.
+keep_vars = true
 previews = {}
 [assets]
 binding = "ASSETS"
