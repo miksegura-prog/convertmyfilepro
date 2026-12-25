@@ -10,6 +10,11 @@ for(const route of paths) {
 }
 for(const file of ['ExcelTools','TextTools','HtmlStudio','AudioToText','OcrTool','PdfStudioEdit']) assert(exists('src/pages/tools/'+file+'.tsx'));
 for(const f of ['src/owner/owner-api.ts','src/owner/brevo-email.ts','src/tools/ocrPdf.ts','src/tools/ocrExport.ts','src/tools/audioToText/audioWorker.ts','src/lib/pdf-studio/pdfEditEngine.ts','src/lib/feedback.ts']) assert(exists(f), f);
+assert(exists('src/tools/flacConverter.ts'));
+assert(read('src/pages/tools/WavToFlac.tsx').includes('convertWavToFlac('));
+assert(read('src/pages/tools/WavToFlac.tsx').includes('outputFormat="flac"'));
+assert(read('src/pages/SeoToolPage.tsx').includes("case 'wav-to-flac':"));
+assert(read('src/tools/flacConverter.ts').includes("'-c:a', 'flac'"));
 const posts = readdirSync(new URL('../src/blog/posts/',import.meta.url)).filter(f=>f.endsWith('-guide.ts'));
 assert(posts.length>=30,'Blog catalog regression');
 const index=read('src/blog/posts/index.ts'), slugs=new Set();

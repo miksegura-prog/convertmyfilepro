@@ -765,21 +765,21 @@
       }
     },
     "wavToFlac": {
-      "title": "WAV a WAV",
-      "description": "Convierte archivos de audio a formato WAV sin comprimir",
-      "seoTitle": "Convertir WAV a WAV Online Gratis | ConvertMyFilePro",
-      "seoDescription": "Conversor gratuito de WAV. Convierte archivos de audio compatibles a WAV PCM en tu navegador. No genera archivos FLAC.",
+      "title": "WAV a FLAC",
+      "description": "Convierte archivos WAV compatibles a FLAC comprimido sin pérdida",
+      "seoTitle": "Convertir WAV a FLAC online gratis | ConvertMyFilePro",
+      "seoDescription": "Convierte archivos WAV compatibles a FLAC desde tu navegador. No se suben archivos.",
       "faq1": {
-        "q": "¿Qué es WAV?",
-        "a": "WAV es un formato de audio sin comprimir desarrollado por Microsoft e IBM. Preserva la calidad total sin pérdida de datos."
+        "q": "¿Qué es FLAC?",
+        "a": "Un formato de audio comprimido sin pérdida para muestras PCM compatibles."
       },
       "faq2": {
-        "q": "¿Por qué convertir a WAV?",
-        "a": "WAV es el formato estándar para edición de audio profesional. Mantiene calidad PCM de 16-bit completa."
+        "q": "¿WAV y FLAC son lo mismo?",
+        "a": "No. WAV normalmente contiene PCM sin comprimir; FLAC reduce el tamaño sin pérdida para PCM compatible."
       },
       "faq3": {
-        "q": "¿WAV es sin pérdida?",
-        "a": "Sí. WAV es un formato sin pérdida. Los datos de audio se preservan bit por bit."
+        "q": "¿Se suben mis archivos?",
+        "a": "No. La conversión se realiza en el navegador; la primera vez se descarga el motor de conversión."
       }
     },
     "textTools": {
@@ -1016,12 +1016,16 @@
     ],
     "wav-to-flac": [
       {
-        "question": "¿Esta herramienta genera realmente FLAC?",
-        "answer": "Actualmente esta ruta descarga WAV, no FLAC. No la utilices como codificador FLAC hasta corregirla."
+        "question": "¿Qué es FLAC?",
+        "answer": "Un formato de audio comprimido sin pérdida para muestras PCM compatibles."
       },
       {
         "question": "¿WAV y FLAC son lo mismo?",
-        "answer": "No. WAV normalmente contiene PCM sin comprimir; FLAC usa compresión sin pérdida."
+        "answer": "No. WAV normalmente contiene PCM sin comprimir; FLAC reduce el tamaño sin pérdida para PCM compatible."
+      },
+      {
+        "question": "¿Se suben mis archivos?",
+        "answer": "No. La conversión se realiza en el navegador; la primera vez se descarga el motor de conversión."
       }
     ],
     "compress-video-whatsapp": [
