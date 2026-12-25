@@ -1091,16 +1091,28 @@ function replacePositioned(content: string, match: {show:PositionedShow;glyph:Po
 // separator while preserving the cursor after the pair. If the second word
 // also changes, retain the precise repaired run bounds for a safe rewrite.
 function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,FontEncoder>,edit:PdfEdit):{content:string;right:string;newRight:string;start:number;end:number}[]{
-  const split=edit.replace.indexOf(' ');
-  if(split<=0||split>=edit.replace.length-1||edit.replace.lastIndexOf(' ')!==split ||
-      split>=edit.find.length || !edit.find.startsWith(edit.replace.slice(0,split)) ||
-      /\s/.test(edit.find))return [];
-  const left=edit.replace.slice(0,split),right=edit.find.slice(split),newRight=edit.replace.slice(split+1);
   const candidates:{content:string;right:string;newRight:string;start:number;end:number}[]=[];
+  // PDF.js can report the same boundary either with a synthetic space or
+  // without one. Match the actual adjacent runs first, rather than assuming
+  // the first space in the replacement is the font boundary.
+  const source=edit.find.normalize('NFC');
+  const replacement=edit.replace.normalize('NFC');
   for(let i=0;i<runs.length-1;i++){
     const a=runs[i],b=runs[i+1];
     if(!a.font||!b.font||a.font===b.font||!a.simpleSpacing||!b.simpleSpacing||
-      a.size<=0||a.size!==b.size||!a.text.endsWith(left)||!b.text.startsWith(' '+right))continue;
+      a.size<=0||a.size!==b.size)continue;
+    const splits:{right:string;newRight:string;hadSeparator:boolean}[]=[];
+    for(let split=1;split<source.length;split++){
+      const left=source.slice(0,split);
+      if(/\s$/.test(left)||!a.text.endsWith(left)||!replacement.startsWith(left+' '))continue;
+      const rest=source.slice(split);
+      const right=rest.replace(/^[ \u00a0\u202f]+/,'');
+      const newRight=replacement.slice(left.length+1);
+      if(!right||!newRight||/^\s/.test(newRight)||!b.text.startsWith(' '+right))continue;
+      splits.push({right,newRight,hadSeparator:right!==rest});
+    }
+    if(splits.length!==1)continue;
+    const {right,newRight,hadSeparator}=splits[0];
     const ea=encoders[a.font],eb=encoders[b.font];
     if(!ea||!eb||ea.codeWidth!==1||eb.codeWidth!==2||!eb.identityHorizontal)continue;
     const family=compatibleStandardFont(ea.base);
@@ -1116,12 +1128,18 @@ function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,
       aa[1].t!=='num'||bb[1].t!=='num')continue;
     const delta=aa[1].v!,tail=bb[1].v!;
     const spaceWidth=eb.widthUnits1000(' ');
-    if(!Number.isFinite(delta)||!Number.isFinite(tail)||!Number.isFinite(spaceWidth)||
-      delta<spaceWidth*0.4||delta>Math.min(1000,spaceWidth*2.5))continue;
+    if(!Number.isFinite(delta)||!Number.isFinite(tail)||!Number.isFinite(spaceWidth))continue;
+    const clipped=delta>=spaceWidth*0.4&&delta<=Math.min(1000,spaceWidth*2.5);
+    // An already separated selection is valid too, if it explicitly contains
+    // the space. Do not silently join distinct words or change their spacing.
+    const alreadySeparated=hadSeparator&&Math.abs(delta)<0.01;
+    if(!clipped&&!alreadySeparated)continue;
+    if(alreadySeparated&&right===newRight)continue;
     if(eb.decode(bb[0].bytes.slice(0,2))!==' ')continue;
     // Keep the remaining line's advance exactly the same.
-    const first=`[ <${bytesToHex(aa[0].bytes)}> 0 ] TJ`;
-    const second=`[ <${bytesToHex(bb[0].bytes)}> ${fmtNum(tail+delta)} ] TJ`;
+    const shift=clipped?delta:0;
+    const first=`[ <${bytesToHex(aa[0].bytes)}> ${fmtNum(delta-shift)} ] TJ`;
+    const second=`[ <${bytesToHex(bb[0].bytes)}> ${fmtNum(tail+shift)} ] TJ`;
     const prefix=content.slice(0,a.revStart)+first+content.slice(a.revEnd,b.revStart);
     candidates.push({content:prefix+second+content.slice(b.revEnd),right,newRight,start:prefix.length,end:prefix.length+second.length});
   }
