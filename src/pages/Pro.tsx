@@ -39,6 +39,9 @@ const FeatureBadge: React.FC<{ kind: BadgeKind }> = ({ kind }) => {
 };
 
 const FREE_FEATURES: PlanFeature[] = [
+  { key: 'freeExcel', icon: Layers, badge: 'available' },
+  { key: 'freeAudio', icon: FileText, badge: 'available' },
+  { key: 'textHtml', icon: Type, badge: 'available' },
   { key: 'freeLimits', icon: Layers, badge: 'available' },
   { key: 'video', icon: FileText, badge: 'available' },
   { key: 'studioReplace', icon: Type, badge: 'beta' },
@@ -50,6 +53,8 @@ const FREE_FEATURES: PlanFeature[] = [
 const PRO_FEATURES: PlanFeature[] = [
   { key: 'everythingFree', icon: Check, badge: 'available' },
   { key: 'batch', icon: Layers, badge: 'available' },
+  { key: 'excelPro', icon: Layers, badge: 'available' },
+  { key: 'audioPro', icon: FileText, badge: 'available' },
   { key: 'ocr', icon: ScanText, badge: 'available' },
   { key: 'studio', icon: Type, badge: 'beta' },
   { key: 'noAds', icon: EyeOff, badge: 'available' },
@@ -66,7 +71,8 @@ const money = (value: number, language: string) =>
 
 const Pro: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { isPro, expiresAt } = useProStatus();
+  const { hasProAccess: isPro, expiresAt: paidExpiry, isOwner, isBetaPro, betaExpiresAt } = useProStatus();
+  const expiresAt = isBetaPro ? betaExpiresAt : paidExpiry;
 
   const price = money(PRO_PRICE_EUR, i18n.language);
   const featureValues = {
@@ -198,7 +204,7 @@ const Pro: React.FC = () => {
                 <>
                   <Button disabled className="w-full bg-emerald-600 py-6 font-semibold text-white">
                     <Check className="mr-2 h-4 w-4" />
-                    {t('plans.pro.active', { date: expiryLabel || '' })}
+                    {isOwner ? t('plans.pro.ownerActive') : isBetaPro ? t('plans.pro.betaActive', { date: expiryLabel || '' }) : t('plans.pro.active', { date: expiryLabel || '' })}
                   </Button>
                   <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-[var(--color-muted)]">
                     <CalendarDays className="h-3.5 w-3.5" />

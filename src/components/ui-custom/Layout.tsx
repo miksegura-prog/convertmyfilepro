@@ -12,7 +12,7 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({
   showSidebarAd = false
 }) => {
-  const { isPro } = useProStatus();
+  const { hasProAccess: isPro } = useProStatus();
   // Hide sidebar ad for PRO users
   const effectiveShowAd = showSidebarAd && !isPro;
   

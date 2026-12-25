@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run test:recovery && tsc -b && vite build",
     "test:i18n": "node scripts/check-i18n.mjs",
     "test:ads-faq": "node scripts/check-ads-faq.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2024-11-01",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test:recovery": "node scripts/check-recovery.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -20,6 +21,7 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@hookform/resolvers": "^5.2.2",
+    "@huggingface/transformers": "^3.8.1",
     "@pdf-lib/fontkit": "^1.1.1",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",

@@ -21,7 +21,7 @@ export const Header: React.FC = () => {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const { resolvedTheme, toggle } = useTheme();
-  const { isPro } = useProStatus();
+  const { hasProAccess: isPro, isOwner } = useProStatus();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   interface NavChild {
@@ -74,6 +74,7 @@ export const Header: React.FC = () => {
       children: [
         { path: '/pdf-studio', label: t('tools.pdfStudio.title'), icon: FileText, badge: t('tools.pdfStudio.beta') },
         { path: '/pdf-studio/edit', label: t('tools.pdfStudioEdit.title'), icon: FileText, badge: t('tools.pdfStudio.beta') },
+        { path: '/ocr', label: t('tools.ocr.title'), icon: FileText },
         { path: '/merge-pdf', label: t('tools.mergePdf.title'), icon: FileText },
         { path: '/split-pdf', label: t('tools.splitPdf.title'), icon: FileText },
         { path: '/jpg-to-pdf', label: t('tools.jpgToPdf.title'), icon: FileText },
@@ -83,6 +84,9 @@ export const Header: React.FC = () => {
       label: t('nav.documents'),
       icon: FileStack,
       children: [
+        { path: '/excel-tools', label: t('tools.excelTools.title'), icon: FileStack },
+        { path: '/text-tools', label: t('tools.textTools.title'), icon: FileStack },
+        { path: '/html-studio', label: t('tools.htmlStudio.title'), icon: FileStack },
         { path: '/docx-to-pdf', label: t('tools.docxToPdf.title'), icon: FileStack },
         { path: '/xlsx-to-pdf', label: t('tools.xlsxToPdf.title'), icon: FileStack },
         { path: '/txt-to-pdf', label: t('tools.txtToPdf.title'), icon: FileStack },
@@ -92,6 +96,7 @@ export const Header: React.FC = () => {
       label: t('homepage.categories.audio.title'),
       icon: Music,
       children: [
+        { path: '/audio-to-text', label: t('tools.audioToText.title'), icon: Music },
         { path: '/wav-to-mp3', label: t('tools.wavToMp3.title'), icon: Music },
         { path: '/flac-to-mp3', label: t('tools.flacToMp3.title'), icon: Music },
         { path: '/ogg-to-mp3', label: t('tools.oggToMp3.title'), icon: Music },
@@ -119,6 +124,8 @@ export const Header: React.FC = () => {
     },
     { path: '/blog', label: t('nav.blog'), icon: BookOpen },
     { path: '/tutorials', label: t('nav.tutorials'), icon: PlayCircle },
+    { path: '/faq', label: t('nav.faq'), icon: BookOpen },
+    ...(isOwner ? [{ path: '/owner', label: 'Owner', icon: Tag }] : []),
     { path: '/pro', label: t('nav.pricing'), icon: Tag },
   ];
   const isActive = (path: string) => location.pathname === path;

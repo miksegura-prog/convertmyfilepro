@@ -26,11 +26,15 @@ export const Footer: React.FC = () => {
       { path: '/jpg-to-pdf', label: t('tools.jpgToPdf.title') },
     ],
     documents: [
+      { path: '/excel-tools', label: t('tools.excelTools.title') },
+      { path: '/text-tools', label: t('tools.textTools.title') },
+      { path: '/html-studio', label: t('tools.htmlStudio.title') },
       { path: '/docx-to-pdf', label: t('tools.docxToPdf.title') },
       { path: '/xlsx-to-pdf', label: t('tools.xlsxToPdf.title') },
       { path: '/txt-to-pdf', label: t('tools.txtToPdf.title') },
     ],
     audioVideo: [
+      { path: '/audio-to-text', label: t('tools.audioToText.title') },
       { path: '/wav-to-mp3', label: t('tools.wavToMp3.title') },
       { path: '/flac-to-mp3', label: t('tools.flacToMp3.title') },
       { path: '/ogg-to-mp3', label: t('tools.oggToMp3.title') },
@@ -70,6 +74,7 @@ export const Footer: React.FC = () => {
     { path: '/privacy', label: t('footer.privacy'), icon: Shield },
     { path: '/terms', label: t('footer.terms'), icon: FileCheck },
     { path: '/blog', label: t('nav.blog'), icon: BookOpen },
+    { path: '/faq', label: t('nav.faq'), icon: BookOpen },
     { path: '/tutorials', label: t('nav.tutorials'), icon: PlayCircle },
   ];
 

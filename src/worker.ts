@@ -1,3 +1,5 @@
+import { handleOwnerOrBetaApi, type OwnerEnv } from './owner/owner-api';
+import { handleIncomingMail, type IncomingEmailMessage, type IncomingMailEnv } from './owner/incoming-email';
 /**
  * Cloudflare Worker entry point — serves static assets from ./dist
  * and handles the /api/verify-stripe endpoint.
@@ -8,7 +10,7 @@
 
 import { handleFeedback, type FeedbackEnv } from './lib/feedback';
 
-export interface Env extends FeedbackEnv {
+export interface Env extends FeedbackEnv, OwnerEnv, IncomingMailEnv {
   STRIPE_SECRET_KEY: string;
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
@@ -39,12 +41,18 @@ interface StripeCheckoutSession {
 }
 
 export default {
+  async email(message: IncomingEmailMessage, env: Env): Promise<void> {
+    await handleIncomingMail(message, env);
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/feedback') {
       return handleFeedback(request, env);
     }
+
+    const protectedApiResponse = await handleOwnerOrBetaApi(request, env);
+    if (protectedApiResponse) return protectedApiResponse;
 
     // Handle /api/verify-stripe route
     if (url.pathname === '/api/verify-stripe') {
@@ -65,7 +73,15 @@ export default {
     }
 
     // Forward static files and client-side routes to the configured assets binding.
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    if (/^\/(owner|invite)(?:\/|$)/.test(url.pathname)) {
+      const headers = new Headers(response.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      headers.set('Referrer-Policy', 'no-referrer');
+      headers.set('Cache-Control', 'private, no-store');
+      return new Response(response.body, { status: response.status, headers });
+    }
+    return response;
   },
 };
 

@@ -63,7 +63,7 @@ export const ToolLayout: React.FC<ToolLayoutProps> = ({
   const { t } = useTranslation();
   const tutorial = videoTutorials.find(item => item.toolId === toolId);
   const { trackConversion, trackDownload } = useAnalytics();
-  const { isPro } = useProStatus();
+  const { hasProAccess: isPro } = useProStatus();
   const [proModalOpen, setProModalOpen] = useState(false);
   const [proModalTrigger, setProModalTrigger] = useState<'batch' | 'video' | 'ocr' | 'general'>('general');
   

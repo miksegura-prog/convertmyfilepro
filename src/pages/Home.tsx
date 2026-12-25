@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, FileStack, FileText, Globe, Image, Lock, Music, Shield, Subtitles, Video, Zap } from 'lucide-react';
@@ -15,10 +15,10 @@ const Home: React.FC = () => {
     ].map(([id,path]) => ({ id, path, category:'images' as const, title:t(`tools.${id}.title`), description:t(`tools.${id}.description`), icon:'image', color:'from-blue-500 to-cyan-500' })),
     { id:'compressVideo', path:'/compress-video-whatsapp', category:'video', title:t('tools.compressVideo.title'), description:t('tools.compressVideo.description'), icon:'video', color:'from-emerald-500 to-green-600' },
     ...[
-      ['wavToMp3','/wav-to-mp3'],['flacToMp3','/flac-to-mp3'],['oggToMp3','/ogg-to-mp3'],['wavToFlac','/wav-to-flac'],
+      ['audioToText','/audio-to-text'],['wavToMp3','/wav-to-mp3'],['flacToMp3','/flac-to-mp3'],['oggToMp3','/ogg-to-mp3'],['wavToFlac','/wav-to-flac'],
     ].map(([id,path]) => ({ id, path, category:'audio' as const, title:t(`tools.${id}.title`), description:t(`tools.${id}.description`), icon:'audio', color:'from-purple-500 to-indigo-600' })),
     ...[
-      ['pdfStudio','/pdf-studio','pdf'],['mergePdf','/merge-pdf','pdf'],['splitPdf','/split-pdf','pdf'],['jpgToPdf','/jpg-to-pdf','pdf'],['docxToPdf','/docx-to-pdf','documents'],['xlsxToPdf','/xlsx-to-pdf','documents'],['txtToPdf','/txt-to-pdf','documents'],['ocr','/ocr','documents'],['srtToVtt','/srt-to-vtt','documents'],['vttToSrt','/vtt-to-srt','documents'],['txtToSrt','/txt-to-srt','documents'],
+      ['pdfStudio','/pdf-studio','pdf'],['mergePdf','/merge-pdf','pdf'],['splitPdf','/split-pdf','pdf'],['jpgToPdf','/jpg-to-pdf','pdf'],['excelTools','/excel-tools','documents'],['textTools','/text-tools','documents'],['htmlStudio','/html-studio','documents'],['docxToPdf','/docx-to-pdf','documents'],['xlsxToPdf','/xlsx-to-pdf','documents'],['txtToPdf','/txt-to-pdf','documents'],['ocr','/ocr','documents'],['srtToVtt','/srt-to-vtt','documents'],['vttToSrt','/vtt-to-srt','documents'],['txtToSrt','/txt-to-srt','documents'],
     ].map(([id,path,type]) => ({ id, path, category:type as Tool['category'], title:t(`tools.${id}.title`), description:t(`tools.${id}.description`), icon:'file', color:'from-violet-500 to-blue-600' })),
   ];
   const categories = [

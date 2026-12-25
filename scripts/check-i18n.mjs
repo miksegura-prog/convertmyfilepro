@@ -63,6 +63,7 @@ for (const file of collectSourceFiles(join(root, 'src'))) {
   for (const match of text.matchAll(staticKeyPattern)) {
     staticReferences++;
     const key = match[2];
+    if (key.endsWith('.') && /^\s*\+/.test(text.slice(match.index + match[0].length))) continue;
     if (!hasCatalogKey(es, key) || !hasCatalogKey(en, key)) {
       errors.push(`Unknown translation key ${key} in ${relative(root, file)}`);
     }

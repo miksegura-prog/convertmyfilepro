@@ -5,6 +5,7 @@ import type { SeoMeta } from '@/types';
 
 interface SEOProps extends SeoMeta {
   lang?: string;
+  alternateLanguages?: Array<{lang: string; href: string}>;
   /** Evita la indexación (robots noindex, follow). Útil para páginas Beta. */
   noindex?: boolean;
 }
@@ -16,6 +17,7 @@ export const SEO: React.FC<SEOProps> = ({
   ogImage = '/og-image.jpg',
   canonical,
   lang,
+  alternateLanguages = [],
   noindex = false
 }) => {
   const { i18n } = useTranslation();
@@ -37,6 +39,7 @@ export const SEO: React.FC<SEOProps> = ({
       
       {/* Canonical URL */}
       {canonical && <link rel="canonical" href={canonical} />}
+      {alternateLanguages.map(({lang, href}) => <link key={lang} rel="alternate" hrefLang={lang} href={href} />)}
       
       {/* Open Graph */}
       <meta property="og:title" content={fullTitle} />
