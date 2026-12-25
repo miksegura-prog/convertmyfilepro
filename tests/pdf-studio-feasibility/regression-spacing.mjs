@@ -40,9 +40,30 @@ const combinedText=await read(combined.bytes,0);
 assert.match(combinedText,/\[ <4164647265737320313233> 0 \] TJ/);
 assert.match(combinedText,/<42ED> Tj/);
 assert.match(combinedText,/140 0 Td \(Control\) Tj/);
+// The DOM selection can include an inferred or non-breaking separator,
+// or include the prefix of the same line. A second edit after exporting
+// the repaired PDF must also work.
+for (const find of ['123 BC','123\u00a0BC','123  BC','Address 123BC','Address 123 BC']) {
+ const replace=find.startsWith('Address')?'Address 123 Bí':'123 Bí';
+ const edited=await editPdf(original,[{page:0,find,replace,occ:0,position:{x:80,y:700}}]);
+ assert.equal(edited.applied[0].count,1,JSON.stringify(edited.applied));
+ assert.equal(edited.applied[0].fontFallback,true);
+ assert.match(await read(edited.bytes,0),/<42ED> Tj/);
+ assert.ok(await verifyPdfBytes(edited.bytes));
+}
+const reedited=await editPdf(result.bytes,[{page:0,find:'123 BC',replace:'123 Bí'}]);
+assert.equal(reedited.applied[0].count,1,JSON.stringify(reedited.applied));
+assert.ok(await verifyPdfBytes(reedited.bytes));
+assert.match(await read(reedited.bytes,0),/<42ED> Tj/);
+const alreadySeparated=await editPdf(original,[{page:2,find:'123 BC',replace:'123 Bí'}]);
+assert.equal(alreadySeparated.applied[0].count,1);
+assert.ok(await verifyPdfBytes(alreadySeparated.bytes));
+const acrossLines=await editPdf(original,[{page:3,find:'123 BC',replace:'123 Bí'}]);
+assert.equal(acrossLines.applied[0].count,0);
+assert.equal(await read(acrossLines.bytes,3),await read(original,3));
 const ambiguousCombined=await editPdf(original,[{page:1,find:'123BC',replace:'123 Bí'}]);
 assert.equal(ambiguousCombined.applied[0].count,0);
 assert.equal(await read(ambiguousCombined.bytes,1),await read(original,1));
 const other=await editPdf(original,[{page:0,find:'123BC',replace:'124 BC'}]);
 assert.equal(other.applied[0].count,0);
-console.log('PASS: existing clipped separator restored, glyph bytes and following cursor preserved, ambiguity/other edits rejected.');
+console.log('PASS: clipped and visible separators, selection whitespace variants, full-line prefix, new accents, repeated edits, and ambiguity protection.');
