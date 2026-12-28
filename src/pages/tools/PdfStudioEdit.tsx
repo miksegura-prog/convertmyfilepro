@@ -7,7 +7,7 @@ import 'pdfjs-dist/web/pdf_viewer.css';
 
 import {
   editPdf,
-  addTextToPdf,
+  preparePdfWithPendingText,
   verifyPdfBytes,
   checkEditOverflow,
   filterClippedFormTextItems,
@@ -230,6 +230,7 @@ const PdfStudioEdit: React.FC = () => {
   const renderSeqRef = useRef(0);
   const editIdRef = useRef(0);
   const addIdRef = useRef(0);
+  const savingTextsRef = useRef(false);
   const dragRef = useRef<{ id: number; startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   // Selección guardada: independiente del Selection API del navegador, para que no
   // se borre cuando el usuario interactúa con inputs, botones o el panel lateral.
@@ -248,7 +249,7 @@ const PdfStudioEdit: React.FC = () => {
   const [replaceText, setReplaceText] = useState('');
   const [applying, setApplying] = useState(false);
   const [appliedEdits, setAppliedEdits] = useState<AppliedEdit[]>([]);
-  const [historyStack, setHistoryStack] = useState<Uint8Array[]>([]);
+  const [historyStack, setHistoryStack] = useState<{ bytes: Uint8Array; appliedEdit: boolean }[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [addMode, setAddMode] = useState(false);
@@ -292,12 +293,14 @@ const PdfStudioEdit: React.FC = () => {
         setPageNum(1);
         setBytes(data);
         setDocVersion((v) => v + 1);
+        return true;
       } catch (err) {
         setErrorMsg(
           t('tools.pdfStudioEdit.errors.load', {
             message: String((err as Error)?.message || err),
           })
         );
+        return false;
       } finally {
         setLoadingDoc(false);
       }
@@ -429,6 +432,7 @@ const PdfStudioEdit: React.FC = () => {
     (msg: string): string => {
       if (msg.includes('no se pudo identificar de forma inequívoca')) return t('tools.pdfStudioEdit.errors.ambiguousSelection');
       if (msg.includes('supera el área visible del bloque')) return t('tools.pdfStudioEdit.errors.formOverflow');
+      if (msg.includes('exportación PDF no verificable')) return t('tools.pdfStudioEdit.errors.unverifiable');
       if (msg.includes('color original no compatible')) return t('tools.pdfStudioEdit.errors.originalColorUnsupported');
       if (msg.includes('no se encontró')) return t('tools.pdfStudioEdit.errors.notFound');
       if (msg.includes('glifo no disponible')) {
@@ -450,7 +454,7 @@ const PdfStudioEdit: React.FC = () => {
   // Núcleo de la sustitución: aplica el cambio real y actualiza visor/estado.
   const applySubstitution = useCallback(
     async (find: string, replace: string, selPage: number, occurrence: SelectionOccurrence | null, color?: string) => {
-      if (!bytes || !find || !replace) return;
+      if (savingTextsRef.current || !bytes || !find || !replace) return;
       setApplying(true);
       setErrorMsg(null);
       setSuccessMsg(null);
@@ -471,7 +475,7 @@ const PdfStudioEdit: React.FC = () => {
             setErrorMsg(t('tools.pdfStudioEdit.errors.unverifiable'));
             return;
           }
-          setHistoryStack((prev) => [...prev, bytes]);
+          setHistoryStack((prev) => [...prev, { bytes, appliedEdit: true }]);
           editIdRef.current += 1;
           setAppliedEdits((prev) => [
             ...prev,
@@ -504,7 +508,7 @@ const PdfStudioEdit: React.FC = () => {
 
   const handleApply = useCallback(async () => {
     // Usa la selección GUARDADA (independiente del Selection API del navegador).
-    if (addMode) return; // no se aplica sustitución en modo AÑADIR
+    if (savingTextsRef.current || addMode) return; // no se aplica sustitución en modo AÑADIR
     const saved = selectionRef.current;
     const src = (saved?.text ?? selectedText).trim();
     const selPage = saved?.page ?? pageNum;
@@ -560,6 +564,7 @@ const PdfStudioEdit: React.FC = () => {
 
   /* ------- texto libre (añadir / mover / editar / eliminar) ------- */
   const handleToggleAddMode = useCallback(() => {
+    if (savingTextsRef.current) return;
     setAddMode((m) => !m);
     setSelectedId(null);
     setEditingId(null);
@@ -569,7 +574,7 @@ const PdfStudioEdit: React.FC = () => {
   // Coloca una nueva anotación de texto en el punto del clic (coordenadas en puntos).
   const handleViewerClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!addMode) return;
+      if (savingTextsRef.current || !addMode) return;
       const dims = pageDimsRef.current;
       const wrapper = wrapperRef.current;
       if (!wrapper || dims.scale <= 0) return;
@@ -598,21 +603,24 @@ const PdfStudioEdit: React.FC = () => {
     [addMode, pageNum, zoom, defaultSize, defaultFont, defaultColor],
   );
 
-  const startEditing = useCallback((id: number) => setEditingId(id), []);
+  const startEditing = useCallback((id: number) => { if (!savingTextsRef.current) setEditingId(id); }, []);
 
   const handleUpdateText = useCallback((id: number, text: string) => {
+    if (savingTextsRef.current) return;
     setAnnotations((list) => list.map((a) => (a.id === id ? { ...a, text } : a)));
   }, []);
 
   // Actualiza la tipografía (fuente, tamaño, color) de un texto añadido.
   const handleUpdateStyle = useCallback(
     (id: number, patch: Partial<Pick<TextAnnotation, 'size' | 'font' | 'color'>>) => {
+      if (savingTextsRef.current) return;
       setAnnotations((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a)));
     },
     [],
   );
 
   const handleDeleteAnnotation = useCallback((id: number) => {
+    if (savingTextsRef.current) return;
     setAnnotations((list) => list.filter((a) => a.id !== id));
     setSelectedId((cur) => (cur === id ? null : cur));
     setEditingId((cur) => (cur === id ? null : cur));
@@ -629,12 +637,13 @@ const PdfStudioEdit: React.FC = () => {
     (e: React.PointerEvent, id: number) => {
       e.preventDefault();
       e.stopPropagation();
+      if (savingTextsRef.current) return;
       const ann = annotations.find((a) => a.id === id);
       if (!ann) return;
       dragRef.current = { id, startX: e.clientX, startY: e.clientY, origX: ann.x, origY: ann.y, moved: false };
       const onMove = (ev: PointerEvent) => {
         const d = dragRef.current;
-        if (!d) return;
+        if (!d || savingTextsRef.current) return;
         if (!d.moved && Math.abs(ev.clientX - d.startX) + Math.abs(ev.clientY - d.startY) > 3) {
           d.moved = true;
         }
@@ -648,7 +657,7 @@ const PdfStudioEdit: React.FC = () => {
       };
       const onUp = () => {
         const d = dragRef.current;
-        if (d && !d.moved) {
+        if (d && !d.moved && !savingTextsRef.current) {
           setSelectedId(d.id);
           setEditingId(d.id);
         }
@@ -662,10 +671,15 @@ const PdfStudioEdit: React.FC = () => {
     [annotations, zoom],
   );
 
-  const handleSaveTexts = useCallback(async () => {
+  // Save and Download use the same transaction. Returning the committed bytes
+  // avoids a stale React state read when a download follows the asynchronous save.
+  const handleSaveTexts = useCallback(async (): Promise<Uint8Array | null> => {
+    if (!bytes || savingTextsRef.current || applying || loadingDoc) return null;
     const pending = annotations.filter((a) => a.text.trim() !== '');
-    if (!bytes || pending.length === 0) return;
+    if (pending.length === 0) return bytes;
+    savingTextsRef.current = true;
     setSavingTexts(true);
+    setEditingId(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
@@ -678,44 +692,45 @@ const PdfStudioEdit: React.FC = () => {
         font: a.font,
         color: hexToRgb01(a.color),
       }));
-      const result = await addTextToPdf(bytes, addedTexts, () => {});
-      const ok = await verifyPdfBytes(result.bytes);
-      if (!ok) {
-        setErrorMsg(t('tools.pdfStudioEdit.errors.unverifiable'));
-        return;
-      }
-      setHistoryStack((prev) => [...prev, bytes]);
+      const result = await preparePdfWithPendingText(bytes, addedTexts);
+      const loaded = await loadPdf(result.bytes);
+      if (!loaded) return null;
+      setHistoryStack((prev) => [...prev, { bytes, appliedEdit: false }]);
       setAnnotations([]);
       setSelectedId(null);
       setEditingId(null);
       setAddMode(false);
-      // Igual que en la sustitución: primero recarga los bytes y luego confirma.
-      await loadPdf(result.bytes);
       setSuccessMsg(t('tools.pdfStudioEdit.textsAdded', { count: result.added }));
+      return result.bytes;
     } catch (err) {
       const raw = String((err as Error)?.message || err);
       setErrorMsg(`${mapError(raw)} · [motor] ${raw}`);
+      return null;
     } finally {
+      savingTextsRef.current = false;
       setSavingTexts(false);
     }
-  }, [bytes, annotations, loadPdf, mapError, t]);
+  }, [bytes, annotations, applying, loadingDoc, loadPdf, mapError, t]);
 
   const handleUndo = useCallback(async () => {
-    if (historyStack.length === 0) return;
+    if (savingTextsRef.current || historyStack.length === 0) return;
     const prev = historyStack[historyStack.length - 1];
-    setHistoryStack((stack) => stack.slice(0, -1));
-    setAppliedEdits((edits) => edits.slice(0, -1));
     setErrorMsg(null);
     setSuccessMsg(null);
-    await loadPdf(prev);
+    if (!await loadPdf(prev.bytes)) return;
+    setHistoryStack((stack) => stack.slice(0, -1));
+    if (prev.appliedEdit) setAppliedEdits((edits) => edits.slice(0, -1));
   }, [historyStack, loadPdf]);
 
-  const handleDownload = useCallback(() => {
-    if (!bytes) return;
-    const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
+  const handleDownload = useCallback(async () => {
+    if (!bytes || savingTextsRef.current || applying || loadingDoc) return;
+    // Do not download the old PDF when there are unsaved text annotations.
+    const committed = await handleSaveTexts();
+    if (!committed) return;
+    const blob = new Blob([new Uint8Array(committed)], { type: 'application/pdf' });
     const base = (fileName || 'document').replace(/\.pdf$/i, '');
     downloadBlob(blob, `${base}-edited.pdf`);
-  }, [bytes, fileName]);
+  }, [bytes, fileName, applying, loadingDoc, handleSaveTexts]);
 
   const handleFilesAdd = useCallback(
     async (list: FileList | null) => {
@@ -749,6 +764,7 @@ await addFiles(list);
   );
 
   const handleReset = useCallback(async () => {
+    if (savingTextsRef.current) return;
     renderSeqRef.current += 1;
     const old = pdfDocRef.current;
     pdfDocRef.current = null;
@@ -776,7 +792,7 @@ await addFiles(list);
   }, [clearFiles]);
 
   const canApply =
-    bytes !== null && !addMode && selectedText.trim() !== '' && replaceText.trim() !== '' && !applying;
+    bytes !== null && !addMode && selectedText.trim() !== '' && replaceText.trim() !== '' && !applying && !savingTexts && !loadingDoc;
 
   // Anotación seleccionada en el visor (para editar su tipografía en el panel).
   const selectedAnnotation = annotations.find((a) => a.id === selectedId) ?? null;
@@ -857,7 +873,7 @@ await addFiles(list);
             <div>
               <Card className="p-3 mb-4 shadow-card">
                 <div className="flex flex-wrap items-center gap-2 justify-between">
-                  <Button variant="outline" size="sm" onClick={handleReset}>
+                  <Button variant="outline" size="sm" disabled={savingTexts || applying || loadingDoc} onClick={handleReset}>
                     <FileText className="w-4 h-4 mr-2" />
                     {t('tools.pdfStudioEdit.openPdf')}
                   </Button>
@@ -865,6 +881,7 @@ await addFiles(list);
                   <Button
                     size="sm"
                     variant={addMode ? 'default' : 'outline'}
+                    disabled={savingTexts || applying || loadingDoc}
                     onClick={handleToggleAddMode}
                     className={
                       addMode
@@ -922,7 +939,7 @@ await addFiles(list);
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={historyStack.length === 0}
+                      disabled={historyStack.length === 0 || savingTexts || applying || loadingDoc}
                       onClick={handleUndo}
                     >
                       <Undo2 className="w-4 h-4 mr-2" />
@@ -931,9 +948,10 @@ await addFiles(list);
                     <Button
                       size="sm"
                       className="bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white"
+                      disabled={savingTexts || applying || loadingDoc}
                       onClick={handleDownload}
                     >
-                      <Download className="w-4 h-4 mr-2" />
+                      {savingTexts ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
                       {t('tools.pdfStudioEdit.download')}
                     </Button>
                   </div>
@@ -1042,7 +1060,7 @@ await addFiles(list);
                                       className="rounded border border-blue-400 bg-white p-0.5 text-blue-600"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        setEditingId(a.id);
+                                        startEditing(a.id);
                                       }}
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
@@ -1250,7 +1268,7 @@ await addFiles(list);
                         value={originalColor}
                         onChange={(e) => setOriginalColor(e.target.value)}
                       />
-                      <Button type="button" className="w-full" variant="outline" disabled={applying} onClick={handleApplyOriginalColor}>
+                      <Button type="button" className="w-full" variant="outline" disabled={applying || savingTexts || loadingDoc} onClick={handleApplyOriginalColor}>
                         {t('tools.pdfStudioEdit.applyOriginalColor')}
                       </Button>
                     </div>
@@ -1338,6 +1356,9 @@ await addFiles(list);
                   <h3 className="text-sm font-semibold text-[var(--color-text)]">
                     {t('tools.pdfStudioEdit.annotationsTitle')}
                   </h3>
+                  <p className="mt-1 text-xs text-[var(--color-muted)]">
+                    {t('tools.pdfStudioEdit.autoSaveTextsHint')}
+                  </p>
                   {annotations.length === 0 ? (
                     <p className="mt-2 text-sm text-[var(--color-muted)]">
                       {t('tools.pdfStudioEdit.noAnnotations')}
@@ -1377,7 +1398,7 @@ await addFiles(list);
                   )}
                   <Button
                     className="mt-3 w-full bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/90 text-white font-semibold"
-                    disabled={savingTexts || annotations.length === 0}
+                    disabled={savingTexts || applying || loadingDoc || !annotations.some(a => a.text.trim() !== '')}
                     onClick={handleSaveTexts}
                   >
                     {savingTexts ? (
@@ -1405,6 +1426,7 @@ await addFiles(list);
 };
 
 export default PdfStudioEdit;
+
 
 
 

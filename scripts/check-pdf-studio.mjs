@@ -14,6 +14,7 @@ const tests=[
   'regression-forms.mjs',
   'regression-selection-layer.mjs',
   'regression-export.mjs',
+  'regression-download.mjs',
   'regression-dejavu.mjs',
   'regression-color.mjs',
 ];

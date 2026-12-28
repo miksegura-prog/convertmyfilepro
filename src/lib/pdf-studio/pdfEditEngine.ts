@@ -2171,6 +2171,21 @@ export async function addTextToPdf(
   return { bytes, added };
 }
 
+// A download must not omit pending added text. This helper is shared by
+// explicit Save texts and Download. Failed or incomplete exports are rejected;
+// the UI retains the pending text and must not download the previous bytes.
+export async function preparePdfWithPendingText(
+  srcBytes: Uint8Array, texts: AddedText[],
+): Promise<{bytes:Uint8Array;added:number}> {
+  const pending=texts.filter(t=>(t.text??'').trim()!=='');
+  if(!pending.length)return {bytes:srcBytes,added:0};
+  const result=await addTextToPdf(srcBytes,pending);
+  if(result.added!==pending.length||!await verifyPdfBytes(result.bytes)) {
+    throw new Error('exportación PDF no verificable');
+  }
+  return result;
+}
+
 export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
   try {
     if (!hasValidExportXref(srcBytes)) return false;

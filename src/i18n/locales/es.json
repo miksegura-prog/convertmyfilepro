@@ -520,6 +520,7 @@
       "saveTexts": "Guardar textos añadidos",
       "textsAdded": "{{count}} texto(s) añadido(s) y guardado(s) como contenido real del PDF.",
       "annotationsTitle": "Textos añadidos (pendientes de guardar)",
+      "autoSaveTextsHint": "Los textos añadidos se guardarán automáticamente al descargar el PDF.",
       "noAnnotations": "Aún no has añadido texto. Activa «Añadir texto» y haz clic en el PDF.",
       "deleteText": "Eliminar",
       "editText": "Editar",

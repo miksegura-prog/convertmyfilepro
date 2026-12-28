@@ -520,6 +520,7 @@
       "saveTexts": "Save added texts",
       "textsAdded": "{{count}} text(s) added and saved as real PDF content.",
       "annotationsTitle": "Added texts (not saved yet)",
+      "autoSaveTextsHint": "Added texts are saved automatically when you download the PDF.",
       "noAnnotations": "You haven't added text yet. Turn on “Add text” and click on the PDF.",
       "deleteText": "Delete",
       "editText": "Edit",
