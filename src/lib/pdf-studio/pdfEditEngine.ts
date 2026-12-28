@@ -713,12 +713,14 @@ function buildRuns(content: string, encoders: Record<string, FontEncoder>): Text
     const tk = tokens[idx];
     if (tk.t !== 'op') continue;
     const op = tk.value as string;
-    if (op === 'q') { graphicsStack.push([wordSpacing, charSpacing, horizontalScale]); }
-    else if (op === 'Q') { const saved = graphicsStack.pop(); if (saved) [wordSpacing, charSpacing, horizontalScale] = saved; }
+    if (op === 'q') { closeRun(); graphicsStack.push([wordSpacing, charSpacing, horizontalScale]); }
+    else if (op === 'Q') { closeRun(); const saved = graphicsStack.pop(); if (saved) [wordSpacing, charSpacing, horizontalScale] = saved; }
     else if (op === 'BT') { closeRun(); inText = true; posX = lineX = 0; }
     else if (op === 'ET') { closeRun(); inText = false; }
     else if (inText) {
-      if (op === 'Tf') {
+      if (['g','rg','k','cs','sc','scn','G','RG','K','CS','SC','SCN','Tr'].includes(op)) {
+        closeRun();
+      } else if (op === 'Tf') {
         const nameT = tokens[idx - 2];
         const sizeT = tokens[idx - 1];
         const nm: string | null = nameT && nameT.t === 'name' ? (nameT.value as string) : font;
@@ -783,6 +785,7 @@ interface PdfEdit {
   replace: string;
   occ?: number; // índice de la aparición a sustituir (0 = primera de la página)
   position?: { x: number; y: number }; // PDF user-space position of the selection
+  color?: string; // #RRGGBB; color-only operation, preserves original glyphs and advances
 }
 
 // Derecha: se avisa si el final estimado del run supera `pageWidth - margin`.
@@ -1176,6 +1179,117 @@ function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,
   return candidates;
 }
 
+// Read the active fill color at the selected show. Only DeviceGray/RGB/CMYK
+// and filled text are supported; patterns, named color spaces, stroke/clip
+// rendering and inline image streams are deliberately rejected.
+function originalFillBefore(content: string, start: number): string | null {
+  const tokens = tokenizeContent(content);
+  let fill: string | null = '0 g', mode = 0;
+  const stack: { fill: string | null; mode: number }[] = [];
+  if (tokens.some(t => t.t === 'op' && t.value === 'BI')) return null;
+  for (let i = 0; i < tokens.length && tokens[i].start < start; i++) {
+    const t = tokens[i];
+    if (t.t !== 'op') continue;
+    const op = t.value;
+    if (op === 'q') stack.push({ fill, mode });
+    else if (op === 'Q') {
+      const state = stack.pop();
+      if (!state) return null;
+      ({ fill, mode } = state);
+    } else if (op === 'Tr') {
+      mode = tokens[i - 1]?.t === 'num' ? tokens[i - 1].v! : -1;
+    } else if (op === 'g' || op === 'rg' || op === 'k') {
+      const n = op === 'g' ? 1 : op === 'rg' ? 3 : 4;
+      const args = tokens.slice(Math.max(0, i - n), i);
+      fill = args.length === n && args.every(a => a.t === 'num' && Number.isFinite(a.v))
+        ? content.slice(args[0].start, t.end) : null;
+    } else if (op === 'cs' || op === 'sc' || op === 'scn') fill = null;
+  }
+  return mode === 0 ? fill : null;
+}
+
+// Recolor a contiguous native run without encoding text anew. Preserve every
+// original glyph byte and every TJ numeric adjustment, including kerning.
+// Restore the previous color before any unselected glyph or subsequent drawing.
+function colorNativeRun(content: string, run: TextRun, enc: FontEncoder,
+  start: number, length: number, color: string): string | null {
+  const restore = originalFillBefore(content, run.revStart);
+  if (!restore || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+  const rgb = [1,3,5].map(i => fmtNum(parseInt(color.slice(i,i+2),16) / 255)).join(' ') + ' rg';
+  const tokens = tokenizeContent(content.slice(run.revStart, run.revEnd));
+  const pieces: string[] = [];
+  let decoded = '', active = false, selected = 0;
+  const setActive = (next: boolean) => {
+    if (next !== active) { pieces.push(next ? rgb : restore); active = next; }
+  };
+  const emit = (bytes: Uint8Array): boolean => {
+    if (bytes.length % enc.codeWidth !== 0) return false;
+    let group: number[] = [];
+    let groupSelected = false;
+    const flush = () => {
+      if (!group.length) return;
+      setActive(groupSelected);
+      pieces.push('<' + bytesToHex(Uint8Array.from(group)) + '> Tj');
+      group = [];
+    };
+    for (let i = 0; i < bytes.length; i += enc.codeWidth) {
+      const glyph = bytes.slice(i,i+enc.codeWidth);
+      const text = enc.decode(glyph);
+      if (!text || text.includes('\uFFFD')) return false;
+      const a = decoded.length, b = a + text.length;
+      const inside = a >= start && b <= start + length;
+      if (!inside && a < start + length && b > start) return false;
+      if (group.length && inside !== groupSelected) flush();
+      groupSelected = inside;
+      group.push(...glyph);
+      if (inside) selected += text.length;
+      decoded += text;
+    }
+    flush();
+    return true;
+  };
+  for (let i = 0; i < tokens.length; i += 2) {
+    const operand = tokens[i], op = tokens[i+1];
+    if (!op || op.t !== 'op') return null;
+    if (op.value === 'Tj' && operand.bytes) {
+      if (!emit(operand.bytes)) return null;
+    } else if (op.value === 'TJ' && operand.t === 'arr') {
+      for (const item of operand.items ?? []) {
+        if (item.t === 'num' && Number.isFinite(item.v)) {
+          const number = String(item.v);
+          if (!/^-?\d+(?:\.\d+)?$/.test(number)) return null;
+          pieces.push('[ ' + number + ' ] TJ');
+        }
+        else if (item.bytes) { if (!emit(item.bytes)) return null; }
+        else return null;
+      }
+    } else return null;
+  }
+  if (decoded !== run.text || !selected || selected !== length) return null;
+  setActive(false);
+  return pieces.join('\n');
+}
+
+function applyColorOnce(content: string, edit: PdfEdit, encoders: Record<string, FontEncoder>,
+  occState: OccState): {content:string; changed:boolean} {
+  const runs = buildRuns(content, encoders);
+  let result = content;
+  for (const run of runs) {
+    const enc = run.font ? encoders[run.font] : undefined;
+    if (!enc) continue;
+    const matches = indexAll(run.text, edit.find);
+    occState.found += matches.length;
+    const local = occState.target - occState.seen;
+    occState.seen += matches.length;
+    if (occState.rewrote || local < 0 || local >= matches.length) continue;
+    occState.rewrote = true;
+    const replacement = colorNativeRun(content, run, enc, matches[local], edit.find.length, edit.color!);
+    if (!replacement) { occState.error = 'color original no compatible'; continue; }
+    result = content.slice(0,run.revStart) + '\n' + replacement + '\n' + content.slice(run.revEnd);
+  }
+  return {content: result, changed: result !== content};
+}
+
 async function applyEditOnce(
   content: string,
   edit: PdfEdit,
@@ -1187,6 +1301,10 @@ async function applyEditOnce(
   doc?: PDFDocument,
   page?: any,
 ): Promise<{ content: string; changed: boolean }> {
+  if (edit.color !== undefined) {
+    if (edit.find !== edit.replace) throw new Error('color original no compatible');
+    return applyColorOnce(content, edit, encoders, occState);
+  }
   const runs = buildRuns(content, encoders);
   let lineRightMax = 0;
   for (const run of runs) lineRightMax = Math.max(lineRightMax, run.startAbs + run.endOff);
@@ -1860,6 +1978,10 @@ export async function editPdf(
         else page.node.delete(formName('Resources'));
         encodersByPage.delete(pageIdx);
         entry.error='no se pudo identificar de forma inequívoca el bloque seleccionado';
+        continue;
+      }
+      if (edit.color !== undefined && !occState.found && !occState.error) {
+        entry.error = 'color original no compatible';
         continue;
       }
       if (!occState.found && !occState.error && formSearch) {

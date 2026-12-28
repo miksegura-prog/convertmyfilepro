@@ -557,6 +557,10 @@
         "courierBold": "Courier (bold)"
       },
       "defaultTypographyHint": "Select an added text in the viewer to adjust its font, size and color. Without a selection, you set the defaults for new text.",
+      "originalColorHint": "Choose a new color for the selected original text. Its font and size will remain unchanged.",
+      "originalColor": "New color",
+      "applyOriginalColor": "Apply color",
+      "originalColorSuccess": "Color updated.",
       "overflowTitle": "Possible overflow",
       "overflowPageMessage": "The replacement text is wider than the available space (estimated end ≈ {{end}} pt on a {{width}} pt page) and could overflow the right page margin.",
       "overflowLineMessage": "The replacement text is wider than the current line and could push adjacent text toward the margin.",
@@ -565,6 +569,7 @@
       "errors": {
         "notFound": "The text was not found with the expected encoding. It may be split into several internal chunks or use an unsupported font.",
         "ambiguousSelection": "This text appears more than once and the selection could not be identified safely. Select some adjacent text and try again.",
+        "originalColorUnsupported": "This text uses a PDF structure or color mode that cannot be recolored safely. The original was not changed.",
         "formOverflow": "The replacement exceeds the visible area of the block. Try shorter text.",
         "subsetGlyph": "The embedded font is a subset and does not include the glyph \"{{glyph}}\": only characters already present in the document can be used.",
         "winAnsi": "The character \"{{glyph}}\" is not representable in that font's encoding.",

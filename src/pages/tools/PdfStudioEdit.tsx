@@ -63,6 +63,7 @@ interface AppliedEdit {
   find: string;
   replace: string;
   count: number;
+  color?: string;
 }
 
 // Texto libre añadido (coordenadas en puntos de PDF, origen inferior-izquierda).
@@ -259,6 +260,7 @@ const PdfStudioEdit: React.FC = () => {
   const [defaultFont, setDefaultFont] = useState<AddedTextFont>('helvetica');
   const [defaultSize, setDefaultSize] = useState(14);
   const [defaultColor, setDefaultColor] = useState('#000000');
+  const [originalColor, setOriginalColor] = useState('#000000');
   // Advertencia de desbordamiento: se pide confirmación antes de aplicar.
   const [pendingOverflow, setPendingOverflow] = useState<{
     find: string;
@@ -319,6 +321,8 @@ const PdfStudioEdit: React.FC = () => {
       const text = captureSelectionText();
       if (text) {
         setSelectedText(text);
+        setSelectedId(null);
+        setEditingId(null);
         const occurrence = captureSelectionOccurrence(text);
         // Use the first selected text rectangle, not the mouse location or
         // an unscaled CSS offset. PDF.js converts viewport coordinates to
@@ -425,6 +429,7 @@ const PdfStudioEdit: React.FC = () => {
     (msg: string): string => {
       if (msg.includes('no se pudo identificar de forma inequívoca')) return t('tools.pdfStudioEdit.errors.ambiguousSelection');
       if (msg.includes('supera el área visible del bloque')) return t('tools.pdfStudioEdit.errors.formOverflow');
+      if (msg.includes('color original no compatible')) return t('tools.pdfStudioEdit.errors.originalColorUnsupported');
       if (msg.includes('no se encontró')) return t('tools.pdfStudioEdit.errors.notFound');
       if (msg.includes('glifo no disponible')) {
         const m = msg.match(/"([^"]+)"/);
@@ -444,13 +449,13 @@ const PdfStudioEdit: React.FC = () => {
 
   // Núcleo de la sustitución: aplica el cambio real y actualiza visor/estado.
   const applySubstitution = useCallback(
-    async (find: string, replace: string, selPage: number, occurrence: SelectionOccurrence | null) => {
+    async (find: string, replace: string, selPage: number, occurrence: SelectionOccurrence | null, color?: string) => {
       if (!bytes || !find || !replace) return;
       setApplying(true);
       setErrorMsg(null);
       setSuccessMsg(null);
       try {
-        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0), position: occurrence?.position }], () => {});
+        const result = await editPdf(bytes, [{ page: selPage - 1, find, replace, occ: Math.max(0, occurrence?.occ ?? 0), position: occurrence?.position, color }], () => {});
         const entry = result.applied[0];
         // Never commit a guessed match if repeated text has a different count
         // in the renderer and in the PDF streams, or its position is unknown.
@@ -470,7 +475,7 @@ const PdfStudioEdit: React.FC = () => {
           editIdRef.current += 1;
           setAppliedEdits((prev) => [
             ...prev,
-            { id: editIdRef.current, page: selPage, find, replace, count: entry.count },
+            { id: editIdRef.current, page: selPage, find, replace, count: entry.count, color },
           ]);
           setSelectedText('');
           setReplaceText('');
@@ -478,7 +483,7 @@ const PdfStudioEdit: React.FC = () => {
           // Recarga el visor ANTES de anunciar el éxito: así el botón de descarga
           // nunca sirve los bytes antiguos si el usuario pulsa de inmediato.
           await loadPdf(result.bytes);
-          setSuccessMsg(t('tools.pdfStudioEdit.success', { count: entry.count }) +
+          setSuccessMsg((color ? t('tools.pdfStudioEdit.originalColorSuccess') : t('tools.pdfStudioEdit.success', { count: entry.count })) +
             (entry.fontFallback ? ` ${t('tools.pdfStudioEdit.fontFallback')}` : ''));
         } else if (entry?.error) {
           // Mostrar el error real del motor (además del mensaje amigable).
@@ -531,6 +536,18 @@ const PdfStudioEdit: React.FC = () => {
     }
     await applySubstitution(find, replace, selPage, occurrence);
   }, [addMode, bytes, pageNum, selectedText, replaceText, applySubstitution, t]);
+
+  const handleApplyOriginalColor = useCallback(async () => {
+    const saved = selectionRef.current;
+    const find = saved?.text.trim();
+    if (!bytes || !saved || !find || addMode || applying) return;
+    if (saved.occurrence && saved.occurrence.count > 1 && saved.occurrence.occ < 0 && !saved.occurrence.position) {
+      setErrorMsg(t('tools.pdfStudioEdit.errors.ambiguousSelection'));
+      return;
+    }
+    setPendingOverflow(null);
+    await applySubstitution(find, find, saved.page, saved.occurrence, originalColor);
+  }, [bytes, addMode, applying, originalColor, applySubstitution, t]);
 
   const confirmOverflowApply = useCallback(async () => {
     if (!pendingOverflow) return;
@@ -1218,6 +1235,25 @@ await addFiles(list);
                         </div>
                       </div>
                     </div>
+                  ) : selectedText.trim() && !addMode ? (
+                    <div className="mt-2 space-y-3">
+                      <p className="text-xs text-[var(--color-muted)]">
+                        {t('tools.pdfStudioEdit.originalColorHint')}
+                      </p>
+                      <Label htmlFor="pdf-original-color" className="text-xs font-medium text-[var(--color-muted)]">
+                        {t('tools.pdfStudioEdit.originalColor')}
+                      </Label>
+                      <input
+                        id="pdf-original-color"
+                        type="color"
+                        className="h-9 w-full cursor-pointer rounded-md border border-[var(--color-border)] bg-transparent p-0.5"
+                        value={originalColor}
+                        onChange={(e) => setOriginalColor(e.target.value)}
+                      />
+                      <Button type="button" className="w-full" variant="outline" disabled={applying} onClick={handleApplyOriginalColor}>
+                        {t('tools.pdfStudioEdit.applyOriginalColor')}
+                      </Button>
+                    </div>
                   ) : (
                     <div className="mt-2 space-y-3">
                       <p className="text-xs text-[var(--color-muted)]">
@@ -1287,7 +1323,7 @@ await addFiles(list);
                           className="text-sm p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)]"
                         >
                           <p className="font-medium text-[var(--color-text)] truncate">
-                            {ed.find} <span aria-hidden>→</span> {ed.replace}
+                            {ed.color ? <>{ed.find} · {ed.color.toUpperCase()}</> : <>{ed.find} <span aria-hidden>→</span> {ed.replace}</>}
                           </p>
                           <p className="text-xs text-[var(--color-muted)]">
                             {t('tools.pdfStudioEdit.editCount', { count: ed.count, page: ed.page })}
@@ -1369,5 +1405,6 @@ await addFiles(list);
 };
 
 export default PdfStudioEdit;
+
 
 
