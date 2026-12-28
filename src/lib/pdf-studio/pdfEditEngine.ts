@@ -582,6 +582,7 @@ function buildSimpleEncoder(fdict: any, ctx: any, base: string, stdFont: any, fk
     decode: decodeFn,
     encode: encodeFn,
     widthUnits1000,
+    widthCode1000: (bytes) => widthsByCode.get(codeWidth === 2 ? (bytes[0] << 8) | bytes[1] : bytes[0]) ?? NaN,
     width: (str: string, size: number) => (widthUnits1000(str) * size) / 1000,
   };
 }
@@ -895,7 +896,8 @@ async function loadDejaVuFont(base: string, doc: PDFDocument) {
 async function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: number,
   edit: PdfEdit, doc: PDFDocument, page: any): Promise<{ replacement: string; advance: number } | null> {
   const dejavu = Object.prototype.hasOwnProperty.call(dejavuFontFiles, enc.base.replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, ''));
-  if (!run.simpleSpacing || !run.font || !(enc.identityHorizontal && enc.codeWidth === 2 || dejavu && enc.codeWidth === 1)) return null;
+  const standard = compatibleStandardFont(enc.base);
+  if (!run.simpleSpacing || !run.font || !(enc.identityHorizontal && enc.codeWidth === 2 || (dejavu || standard) && enc.codeWidth === 1)) return null;
   const tokens = tokenizeContent(content.slice(run.revStart, run.revEnd));
   if (tokens.length !== 2 || !tokens[0].bytes || tokens[1].value !== 'Tj') return null;
   const original = tokens[0].bytes;
@@ -904,7 +906,6 @@ async function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index
   const before = run.text.slice(0, index), after = run.text.slice(index + edit.find.length);
   const prefix = original.slice(0, index * enc.codeWidth), suffix = original.slice((index + edit.find.length) * enc.codeWidth);
   if (enc.decode(prefix) !== before || enc.decode(suffix) !== after) return null;
-  const standard = compatibleStandardFont(enc.base);
   const font = dejavu ? await loadDejaVuFont(enc.base, doc) : standard ? doc.embedStandardFont(standard) : null;
   if (!font) return null;
   const charset = new Set(font.getCharacterSet());
@@ -922,6 +923,65 @@ async function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index
     `/${run.font} ${size} Tf`,
     `[ ${beforeSuffix ? fmtNum(-beforeSuffix) + ' ' : ''}${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj + beforeSuffix)} ] TJ`];
   return { replacement: pieces.filter(Boolean).join('\n'), advance };
+}
+
+// The same missing-glyph case can occur in fragmented one-byte font runs
+// (e.g. DejaVu Sans produced by ReportLab). Only operate on contiguous shows with
+// explicit PDF glyph widths, one-to-one decoding and no special text spacing.
+// Preserve prefix/suffix bytes, positioning and color; do not guess a font.
+async function fallbackSimpleFragments(content: string, run: TextRun, enc: FontEncoder,
+  index:number, edit:PdfEdit, doc:PDFDocument, page:any):Promise<{replacement:string;advance:number}|null> {
+  if (enc.codeWidth!==1 || !enc.widthCode1000 || !run.font || !run.simpleSpacing || run.size<=0) return null;
+  const dejavu=Object.prototype.hasOwnProperty.call(dejavuFontFiles,enc.base.replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, ''));
+  const standard=compatibleStandardFont(enc.base);
+  if (!dejavu && !standard) return null;
+  const tokens=tokenizeContent(content.slice(run.revStart,run.revEnd));
+  const items:{raw:string; width:number; text?:string}[]=[];
+  let decoded='';
+  for(let i=0;i<tokens.length;i+=2){
+    const t=tokens[i], op=tokens[i+1];
+    const raw=op?.value==='Tj' && t.bytes ? [t] : op?.value==='TJ' && t.t==='arr' ? t.items : null;
+    if(!raw?.length) return null;
+    for(const item of raw){
+      if(item.t==='num'){
+        const number=String(item.v);
+        if(!Number.isFinite(item.v)||!/^[-]?\d+(?:\.\d+)?$/.test(number))return null;
+        items.push({raw:number,width:-item.v!});
+      }else if(item.bytes){
+        for(const byte of item.bytes){
+          const bytes=Uint8Array.of(byte), text=enc.decode(bytes), width=enc.widthCode1000(bytes);
+          if(text.length!==1||text==='\uFFFD'||!Number.isFinite(width)||width<0)return null;
+          decoded+=text;items.push({raw:'<'+bytesToHex(bytes)+'>',width,text});
+        }
+      } else return null;
+    }
+  }
+  if(decoded!==run.text || !edit.find.length)return null;
+  const glyphs=items.map((item,i)=>item.text!==undefined?i:-1).filter(i=>i>=0);
+  const a=glyphs[index], b=glyphs[index+edit.find.length-1];
+  if(a===undefined||b===undefined)return null;
+  const prefix=items.slice(0,a), suffix=items.slice(b+1);
+  const original=items.slice(a,b+1).reduce((sum,item)=>sum+item.width,0);
+  if(original<=0)return null;
+  const font=dejavu?await loadDejaVuFont(enc.base,doc):doc.embedStandardFont(standard!);
+  if(!font)return null;
+  const charset=new Set(font.getCharacterSet());
+  if(Array.from(edit.replace).some(ch=>!charset.has(ch.codePointAt(0)!)))return null;
+  const encoded=font.encodeText(edit.replace).toString();
+  const units=Array.from(edit.replace).reduce((sum,ch)=>sum+font.widthOfTextAtSize(ch,1000),0);
+  // A small metric discrepancy can be fitted without moving adjacent text;
+  // reject a significant overlap rather than silently compressing it.
+  const scale=suffix.some(x=>x.text!==undefined)&&units>original?Math.floor(original/units*10000)/100:100;
+  if(scale<95)return null;
+  const used=units*scale/100;
+  const name=registerReplacementFont(page,font);
+  const show=(a:typeof items)=>a.length?'[ '+a.map(x=>x.raw).join(' ')+' ] TJ':'';
+  return {advance:run.endOff+(used-original)*run.size/1000,replacement:[
+    show(prefix),
+    name+' '+run.size+' Tf '+(scale!==100?scale+' Tz ':'')+encoded+' Tj '+(scale!==100?'100 Tz ':'')+'/'+run.font+' '+run.size+' Tf',
+    '[ '+fmtNum(used-original)+' ] TJ',
+    show(suffix),
+  ].filter(Boolean).join('\n')};
 }
 
 interface CrossFontMatch {
@@ -1059,7 +1119,13 @@ function positionedMatches(content: string, encoders: Record<string, FontEncoder
       }
       if (!valid) break;
     }
-    if (!valid || !glyphs.length) {flush(); continue;}
+    if (!valid) {flush(); continue;}
+    if (!glyphs.length) {
+      // A color-only edit may split a TJ array into strings and numeric-only
+      // advances. They still belong to the same visual run and must not
+      // interrupt the glyph matcher. The original numeric TJ stays untouched.
+      continue;
+    }
     const prev=group[group.length-1], last=prev?.glyphs[prev.glyphs.length-1];
     // The positions must be adjacent; do not infer missing spaces or join
     // separate cells. A small tolerance permits PDF rounding and kerning.
@@ -1215,7 +1281,7 @@ function colorNativeRun(content: string, run: TextRun, enc: FontEncoder,
   start: number, length: number, color: string): string | null {
   const restore = originalFillBefore(content, run.revStart);
   if (!restore || !/^#[0-9a-f]{6}$/i.test(color)) return null;
-  const rgb = [1,3,5].map(i => fmtNum(parseInt(color.slice(i,i+2),16) / 255)).join(' ') + ' rg';
+  const rgb = [1,3,5].map(i => String(Number((parseInt(color.slice(i,i+2),16) / 255).toFixed(6)))).join(' ') + ' rg';
   const tokens = tokenizeContent(content.slice(run.revStart, run.revEnd));
   const pieces: string[] = [];
   let decoded = '', active = false, selected = 0;
@@ -1371,6 +1437,10 @@ async function applyEditOnce(
             continue;
           }
         } catch { /* No safe positioned rewrite: leave the original intact. */ }
+      }
+      if (!fallback && doc && page && message.includes('glifo no disponible')) {
+        try { fallback = await fallbackSimpleFragments(content, run, enc, gIdx, edit, doc, page); }
+        catch { /* No safe one-byte rewrite. */ }
       }
       if (!fallback) {
         occState.error = message;

@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2024-11-01",
     "deploy": "npm run build && wrangler deploy",
-    "test:recovery": "node scripts/check-recovery.mjs"
+    "test:recovery": "node scripts/check-recovery.mjs",
+    "test:pdf-studio": "node scripts/check-pdf-studio.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
