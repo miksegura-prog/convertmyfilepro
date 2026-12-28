@@ -864,9 +864,35 @@ function registerReplacementFont(page: any, font: any): string {
   return key.toString();
 }
 
-function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: number,
-  edit: PdfEdit, doc: PDFDocument, page: any): { replacement: string; advance: number } | null {
-  if (!run.simpleSpacing || !run.font || !enc.identityHorizontal || enc.codeWidth !== 2) return null;
+// Bundled DejaVu variants are fetched locally only if native encoding fails.
+// Never fetch font URLs taken from an untrusted PDF.
+const dejavuFontFiles: Record<string, string> = {
+  DejaVuSans: 'DejaVuSans.ttf',
+  'DejaVuSans-Bold': 'DejaVuSans-Bold.ttf',
+  'DejaVuSans-Oblique': 'DejaVuSans-Oblique.ttf',
+  'DejaVuSans-BoldOblique': 'DejaVuSans-BoldOblique.ttf',
+};
+const fallbackFontBytes = new Map<string, Promise<Uint8Array>>();
+async function loadDejaVuFont(base: string, doc: PDFDocument) {
+  const name = base.replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, '');
+  const file = Object.prototype.hasOwnProperty.call(dejavuFontFiles, name) ? dejavuFontFiles[name] : null;
+  if (!file) return null;
+  let bytes = fallbackFontBytes.get(file);
+  if (!bytes) {
+    bytes = fetch('/fonts/pdf-studio/' + file).then(async response => {
+      if (!response.ok) throw new Error('No se pudo cargar la fuente de sustitución');
+      return new Uint8Array(await response.arrayBuffer());
+    });
+    fallbackFontBytes.set(file, bytes);
+    bytes.catch(() => fallbackFontBytes.delete(file));
+  }
+  return doc.embedFont(await bytes, { subset: false });
+}
+
+async function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: number,
+  edit: PdfEdit, doc: PDFDocument, page: any): Promise<{ replacement: string; advance: number } | null> {
+  const dejavu = Object.prototype.hasOwnProperty.call(dejavuFontFiles, enc.base.replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, ''));
+  if (!run.simpleSpacing || !run.font || !(enc.identityHorizontal && enc.codeWidth === 2 || dejavu && enc.codeWidth === 1)) return null;
   const tokens = tokenizeContent(content.slice(run.revStart, run.revEnd));
   if (tokens.length !== 2 || !tokens[0].bytes || tokens[1].value !== 'Tj') return null;
   const original = tokens[0].bytes;
@@ -876,18 +902,22 @@ function fallbackTj(content: string, run: TextRun, enc: FontEncoder, index: numb
   const prefix = original.slice(0, index * enc.codeWidth), suffix = original.slice((index + edit.find.length) * enc.codeWidth);
   if (enc.decode(prefix) !== before || enc.decode(suffix) !== after) return null;
   const standard = compatibleStandardFont(enc.base);
-  if (!standard) return null;
-  const font = doc.embedStandardFont(standard);
-  const newText = font.encodeText(edit.replace).toString(); // rechaza glifos no representables
-  const units = enc.widthUnits1000(before + after) + Array.from(edit.replace).reduce((sum, ch) => sum + font.widthOfTextAtSize(ch, 1000), 0);
+  const font = dejavu ? await loadDejaVuFont(enc.base, doc) : standard ? doc.embedStandardFont(standard) : null;
+  if (!font) return null;
+  const charset = new Set(font.getCharacterSet());
+  if (Array.from(edit.replace).some(ch => !charset.has(ch.codePointAt(0)!))) return null;
+  const newText = font.encodeText(edit.replace).toString();
+  const replacementUnits = Array.from(edit.replace).reduce((sum, ch) => sum + font.widthOfTextAtSize(ch, 1000), 0);
+  const units = enc.widthUnits1000(before + after) + replacementUnits;
   const advance = units * run.size / 1000;
   const adj = (advance - run.endOff) * 1000 / run.size;
   const name = registerReplacementFont(page, font);
   const size = String(run.size);
+  const beforeSuffix = dejavu && suffix.length ? Math.max(0, enc.widthUnits1000(edit.find) - replacementUnits) : 0;
   const pieces = [prefix.length ? `<${bytesToHex(prefix)}> Tj` : '',
     `${name} ${size} Tf ${newText} Tj`,
     `/${run.font} ${size} Tf`,
-    `[ ${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj)} ] TJ`];
+    `[ ${beforeSuffix ? fmtNum(-beforeSuffix) + ' ' : ''}${suffix.length ? `<${bytesToHex(suffix)}> ` : ''}${fmtNum(adj + beforeSuffix)} ] TJ`];
   return { replacement: pieces.filter(Boolean).join('\n'), advance };
 }
 
@@ -1146,7 +1176,7 @@ function repairJoinedSpace(content:string,runs:TextRun[],encoders:Record<string,
   return candidates;
 }
 
-function applyEditOnce(
+async function applyEditOnce(
   content: string,
   edit: PdfEdit,
   encoders: Record<string, FontEncoder>,
@@ -1156,7 +1186,7 @@ function applyEditOnce(
   rightMargin = DEFAULT_RIGHT_MARGIN,
   doc?: PDFDocument,
   page?: any,
-): { content: string; changed: boolean } {
+): Promise<{ content: string; changed: boolean }> {
   const runs = buildRuns(content, encoders);
   let lineRightMax = 0;
   for (const run of runs) lineRightMax = Math.max(lineRightMax, run.startAbs + run.endOff);
@@ -1198,9 +1228,9 @@ function applyEditOnce(
       replacement = `[ ${tok} ${fmtNum(adj)} ] TJ`;
     } catch (err) {
       const message = String((err as Error)?.message || err);
-      let fallback: ReturnType<typeof fallbackTj> = null;
+      let fallback: Awaited<ReturnType<typeof fallbackTj>> = null;
       if (doc && page && message.includes('glifo no disponible')) {
-        try { fallback = fallbackTj(content, run, enc, gIdx, edit, doc, page); }
+        try { fallback = await fallbackTj(content, run, enc, gIdx, edit, doc, page); }
         catch { /* No se puede representar con la fuente alternativa; no tocar el original. */ }
       }
       // A native match may already be a TJ array (including the result of an
@@ -1822,7 +1852,7 @@ export async function editPdf(
       const formSearch=edit.position && page.node.Resources()?.get(formName('XObject'))
         ? await findFormMatches(doc,page,edit,scratch,scratchFonts,log) : null;
       const originalResourceEntry=page.node.get(formName('Resources'));
-      const res = applyEditOnce(content, edit, encoders, occState, log, pageWidth, DEFAULT_RIGHT_MARGIN, doc, page);
+      const res = await applyEditOnce(content, edit, encoders, occState, log, pageWidth, DEFAULT_RIGHT_MARGIN, doc, page);
       // A matched direct-page word and a matched Form placement are
       // ambiguous: never choose one merely because it was searched first.
       if(formSearch?.matches.length && occState.found){
@@ -1892,7 +1922,7 @@ export async function checkEditOverflow(
   const pageWidth = page.getSize().width;
   const occState: OccState = { target: edit.occ ?? 0, seen: 0, found: 0, rewrote: false, error: null, warning: null, overflow: null };
   const content = pageContent(page);
-  applyEditOnce(content, edit, encoders, occState, log, pageWidth, rightMargin, doc, page);
+  await applyEditOnce(content, edit, encoders, occState, log, pageWidth, rightMargin, doc, page);
   return occState.overflow;
 }
 
@@ -1960,6 +1990,7 @@ export async function verifyPdfBytes(srcBytes: Uint8Array): Promise<boolean> {
     return false;
   }
 }
+
 
 
 
