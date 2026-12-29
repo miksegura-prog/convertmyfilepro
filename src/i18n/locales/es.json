@@ -142,7 +142,7 @@
     "upgrade": "Ver planes y precios",
     "comingSoonNote": "Edición avanzada de párrafos y procesamiento prioritario: Próximamente (aún no disponibles).",
     "benefits": {
-      "adFree": "Sin anuncios de Google AdSense",
+      "adFree": "Sin publicidad",
       "unlimitedBatch": "Lotes ampliados: hasta 20 archivos por lote (3 en Free)",
       "largeVideos": "La compresión de vídeo hasta 50 MB está incluida también en Free",
       "ocrExpanded": "OCR ampliado: sin el tope de 5 imágenes o páginas al día",
@@ -234,8 +234,8 @@
         "description": "Descarga tus archivos convertidos o editados desde el navegador."
       },
       "ads": {
-        "title": "Con anuncios",
-        "description": "La versión gratuita puede mostrar anuncios de Google AdSense cuando estén configurados."
+        "title": "Con publicidad",
+        "description": "La versión gratuita puede mostrar publicidad."
       },
       "everythingFree": {
         "title": "Todo lo incluido en Free",
@@ -259,7 +259,7 @@
       },
       "noAds": {
         "title": "Sin publicidad",
-        "description": "Se oculta la publicidad de Google AdSense al activar PRO en el navegador."
+        "description": "Al activar PRO en el navegador, disfrutarás de la herramienta sin publicidad."
       },
       "advancedEditing": {
         "title": "Edición avanzada de párrafos",
